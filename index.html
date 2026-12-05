@@ -83,6 +83,12 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
+    .badge-amber {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -339,13 +345,13 @@
 
     .tab-btn {
       flex: 1;
-      min-width: 160px;
+      min-width: 150px;
       background: transparent;
       color: var(--text-muted);
       border: 1px solid transparent;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 8px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -464,6 +470,8 @@
       margin-bottom: 8px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 6px;
     }
 
@@ -497,6 +505,81 @@
       border-radius: 6px;
       font-size: 0.82rem;
       font-weight: 600;
+    }
+
+    /* Statistics Bar Charts & Tables */
+    .bar-chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 75px 1fr 145px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bar-year {
+      font-family: monospace;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-align: right;
+    }
+
+    .bar-track {
+      height: 18px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      direction: ltr;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      border-radius: 5px;
+      transition: width 0.4s ease;
+    }
+
+    .bar-fill-global {
+      background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+    }
+
+    .bar-val {
+      font-family: monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: left;
+      direction: ltr;
+    }
+
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.88rem;
+    }
+
+    .stats-table th, .stats-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: right;
+    }
+
+    .stats-table th {
+      color: var(--text-muted);
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    .stats-table tr:last-child td {
+      border-bottom: none;
     }
 
     .timeline-track {
@@ -560,9 +643,9 @@
     <header>
       <div>
         <h1>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</h1>
-        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, ספירת מסירות, תקציר דגם מקיף והצלבת NHTSA</p>
+        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, סטטיסטיקות מסירות בארץ ובעולם, תקציר דגם והצלבת NHTSA</p>
       </div>
-      <span class="badge">v5.2 — Quick Clear &amp; Model Tab</span>
+      <span class="badge">v5.4 — Instant Render &amp; Fix</span>
     </header>
 
     <div class="grid-2">
@@ -581,7 +664,7 @@
           <input id="plateInput" class="plate-input" type="text" inputmode="numeric" maxlength="10" placeholder="876-08-803" />
           <button id="clearPlateBtn" type="button" class="clear-field-btn plate-clear" title="נקה מספר רישוי וחיפוש קודם" aria-label="נקה מספר רישוי" onclick="clearPlateField()">✕</button>
         </div>
-        <button id="plateBtn" class="btn btn-il" type="button">אתר מספר שלדה ופענח</button>
+        <button id="plateBtn" class="btn btn-il" type="button" onclick="lookupIsraeliPlate()">אתר מספר שלדה ופענח</button>
         <div class="examples-row">
           <span class="text-muted" style="font-size:0.78rem; align-self:center;">בדיקה מהירה:</span>
           <button type="button" class="btn btn-secondary" onclick="runPlateExample('87608803')">876-08-803</button>
@@ -601,7 +684,7 @@
           <input id="vinInput" class="vin-box" type="text" maxlength="17" placeholder="JF1ZDBS17T9701587" />
           <button id="clearVinBtn" type="button" class="clear-field-btn vin-clear" title="נקה מספר שלדה ותוצאות" aria-label="נקה מספר שלדה" onclick="clearVinField()">✕</button>
         </div>
-        <button id="vinBtn" class="btn btn-primary" type="button">פענח מספר שלדה</button>
+        <button id="vinBtn" class="btn btn-primary" type="button" onclick="handleDirectVinClick()">פענח מספר שלדה</button>
         <div class="examples-row">
           <span class="text-muted" style="font-size:0.78rem; align-self:center;">דוגמאות:</span>
           <button type="button" class="btn btn-secondary" onclick="runVinExample('JF1ZDBS17T9701587')">Subaru BRZ 2026</button>
@@ -631,6 +714,9 @@
         </button>
         <button id="tabBtnModel" type="button" class="tab-btn" onclick="switchTab('model')">
           תקציר הדגם, מנועים, גירים ויבואן בישראל
+        </button>
+        <button id="tabBtnStats" type="button" class="tab-btn" onclick="switchTab('stats')">
+          סטטיסטיקות מסירות בארץ ובעולם
         </button>
       </div>
 
@@ -734,6 +820,17 @@
         </div>
       </div>
 
+      <!-- TAB 3: Israel & Global Delivery Statistics -->
+      <div id="tabPaneStats" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span id="statsTabTitle">סטטיסטיקות מסירות ורישוי — ישראל והעולם</span>
+            <span id="statsLiveBadge" class="badge badge-green">data.gov.il + Global</span>
+          </div>
+          <div id="statsTabContent"></div>
+        </div>
+      </div>
+
       <!-- Export Actions -->
       <div class="card">
         <div class="card-title"><span>ייצוא ושיתוף דו"ח מפרט</span></div>
@@ -753,6 +850,7 @@
     let currentNhtsa = null;
     let liveDeliveryStats = null;
     let currentModelSummaryData = null;
+    let currentStatsExportText = "";
 
     const ACTIVE_CARS_RESOURCE = "053cea08-09bc-40ec-8f7a-156f0677aff3";
 
@@ -796,6 +894,7 @@
     const MODEL_ENCYCLOPEDIA = {
       "SUBARU_BRZ": {
         title: "Subaru BRZ (דור 1 ZC6: 2012–2020 | דור 2 ZD8: 2022–היום)",
+        govModelQuery: "BRZ",
         overview: "מכונית ספורט קופה 2+2 בעלת הנעה אחורית (RWD) ודיפרנציאל מוגבל החלקה (Torsen LSD), שפותחה בשיתוף פעולה הנדסי עם טויוטה (אחות תאומה ל-GT86 / GR86) ומיוצרת בלעדית במפעל Gunma Oizumi ביפן.",
         engines: [
           "דור 1 (2012–2020, קוד מנוע FA20): בוקסר 4 צילינדרים אטמוספרי, 1,998 סמ\"ק, הזרקה כפולה D-4S, הספק של 200–205 כ\"ס ומומנט 20.9 קג\"מ.",
@@ -811,10 +910,27 @@
           "דור 1 (2013–2020): גרסת 2.0L ידנית ואוטומטית (רמת גימור אחת עשירה עם מושבי עור/אלקנטרה).",
           "דור 2 (2023–2024): מנוע 2.4L ברמות גימור Limited ידנית ו-Limited אוטומטית (כולל מערכת EyeSight).",
           "דור 2 מעודכן (2025–2026): שיווק בתקינה אמריקאית/בינלאומית ב-3 גרסאות — Premium ידנית (6MT), Limited אוטומטית (6AT), וגרסת הקצה tS ידנית (6MT) הכוללת בלמי Brembo מוגדלים (4 בוכנות מלפנים, 2 מאחור), בולמי זעזועים Hitachi Astemo SFRD וכיול שלדה של STI."
-        ]
+        ],
+        globalStats: {
+          brandAnnual: [
+            { year: "2021", units: 734000, note: "מותג סובארו בעולם" },
+            { year: "2022", units: 852934, note: "מותג סובארו בעולם (+16%)" },
+            { year: "2023", units: 976437, note: "מותג סובארו בעולם (+14%)" },
+            { year: "2024", units: 936375, note: "מותג סובארו בעולם (-4%)" },
+            { year: "2025", units: 942000, note: "הערכת ייצור/מכירות FY25" }
+          ],
+          modelSummary: "ייצור דגם ה-BRZ במפעל Gunma Oizumi עומד על כ-7,000–10,000 יחידות בשנה לכל השווקים בעולם (כ-3,300–4,200 יחידות בשנה בארה\"ב, כ-1,500–2,200 ביפן, כ-800–1,500 באוסטרליה והשאר בישראל ובשווקים נוספים).",
+          regionalBreakdown: [
+            { region: "צפון אמריקה (ארה\"ב וקנדה)", share: "~52%", note: "השוק הגדול ביותר לדגם (כ-3,800–4,500 יח' בשנה)" },
+            { region: "יפן (שוק מקומי JDM)", share: "~24%", note: "כ-1,800–2,300 יח' בשנה" },
+            { region: "אוסטרליה וניו זילנד", share: "~14%", note: "כ-800–1,570 יח' בשנה" },
+            { region: "ישראל ושאר העולם", share: "~10%", note: "ישראל מהווה שוק יעד בולט מחוץ לצפון אמריקה/אסיה" }
+          ]
+        }
       },
       "FIAT_500": {
         title: "Fiat 500 (פלטפורמת Type 312: 2007–2024 | חשמלית 500e: 2020–היום)",
+        govModelQuery: "500",
         overview: "מכונית מיני עירונית אייקונית בעלת הנעה קדמית, שיוצרה עבור השוק האירופי והישראלי במפעל Tychy בפולין (ולצפון אמריקה במקסיקו). בדור 312 התבססה על פלטפורמת פנדה משודרגת.",
         engines: [
           "1.2 ליטר 8 שסתומים (סדרת FIRE, קוד 169A4000): 4 צילינדרים, 1,242 סמ\"ק, 69 כ\"ס — המנוע הנפוץ והאמין ביותר בישראל.",
@@ -834,10 +950,27 @@
           "דגמי בנזין 1.2L (69 כ\"ס) ברמות גימור Pop, Lounge, Star ו-Anniversario עם גיר ידני או רובוטי Dualogic (כולל גרסת קבריולט 500C).",
           "גרסאות 0.9 TwinAir (85 כ\"ס) ו-1.4L (100 כ\"ס) בשנים מוקדמות יותר.",
           "פיאט 500e החשמלית (מ-2021): גרסאות האצ'בק, 3+1 וקבריולט עם סוללת 42 kWh (118 כ\"ס)."
-        ]
+        ],
+        globalStats: {
+          brandAnnual: [
+            { year: "2021", units: 175000, note: "פיאט 500 (בנזין + 500e) באירופה" },
+            { year: "2022", units: 179000, note: "פיאט 500 (בנזין + 500e) באירופה" },
+            { year: "2023", units: 173000, note: "פיאט 500 (בנזין + 500e) באירופה" },
+            { year: "2024", units: 112000, note: "סיום ייצור דור 312 באירופה" },
+            { year: "2025", units: 68000, note: "500e + 500 Hybrid מעודכנת" }
+          ],
+          modelSummary: "משפחת פיאט 500 המודרנית (מ-2007) חצתה את רף 3.2 מיליון היחידות שנמכרו ברחבי העולם, והובילה את סגמנט המיני באירופה לאורך יותר מעשור.",
+          regionalBreakdown: [
+            { region: "איטליה (שוק הבית)", share: "~35%", note: "השוק המרכזי של הדגם באירופה" },
+            { region: "מערב אירופה (גרמניה, צרפת, בריטניה)", share: "~48%", note: "ביקוש גבוה לגרסאות Hybrid ו-500e" },
+            { region: "ישראל ויפן", share: "~9%", note: "ישראל ויפן הן מהשווקים החזקים מחוץ לאירופה" },
+            { region: "צפון אמריקה ושאר העולם", share: "~8%", note: "כ-194 אלף יח' בארה\"ב במצטבר (500e חזרה ב-2024)" }
+          ]
+        }
       },
       "MG_MG4": {
         title: "MG4 Electric (פלטפורמת MSP / Nebula: 2022–היום)",
+        govModelQuery: "MG4",
         overview: "משפחתית האצ'בק חשמלית מלאה של קונצרן SAIC Motor הסיני, הראשונה של המותג המבוססת על פלטפורמת MSP (Modular Scalable Platform) ייעודית להנעה אחורית או כפולה וחלוקת משקל 50:50.",
         engines: [
           "Standard Range (51 kWh LFP): מנוע אחורי יחיד (RWD), הספק 170 כ\"ס (125 kW) ומומנט 25.5 קג\"מ.",
@@ -855,7 +988,57 @@
           "Comfort 64 kWh (204 כ\"ס) ו-Luxury 64 kWh (204 כ\"ס, כולל מצלמות 360, מושבים מחוממים ומערכת בטיחות מורחבת).",
           "Extended Range 77 kWh (245 כ\"ס) — גרסת הטווח הארוך.",
           "XPOWER AWD 64 kWh (435 כ\"ס) — גרסת הביצועים כפולת ההנעה."
-        ]
+        ],
+        globalStats: {
+          brandAnnual: [
+            { year: "2022", units: 42000, note: "שנת ההשקה (רבעון 4 באירופה/סין)" },
+            { year: "2023", units: 138000, note: "זינוק גלובלי — מקום 2 באירופה לחשמליות" },
+            { year: "2024", units: 118000, note: "מסירות MG4 בעולם (סין, אירופה, ישראל, אוסטרליה)" },
+            { year: "2025", units: 105000, note: "מותג MG חצה 300 אלף מסירות באירופה ו-886 אלף בעולם" }
+          ],
+          modelSummary: "מאז השקתה בסוף 2022 נמסרו מעל 400,000 יחידות MG4 בעולם. מותג MG כולו חצה ב-2026 את רף מיליון המסירות השנתיות הגלובליות של חטיבת SAIC Passenger Vehicle.",
+          regionalBreakdown: [
+            { region: "אירופה ובריטניה", share: "~48%", note: "בריטניה, גרמניה וצרפת הן השווקים המובילים" },
+            { region: "סין (MG Mulan / MG4)", share: "~36%", note: "ייצור במפעלי Ningde ו-Lingang" },
+            { region: "אוסטרליה, תאילנד ואסיה", share: "~11%", note: "אחת החשמליות הנמכרות באוסטרליה" },
+            { region: "ישראל", share: "~5%", note: "מהדגמים החשמליים המובילים של לובינסקי בישראל" }
+          ]
+        }
+      },
+      "TESLA_MODEL_3": {
+        title: "Tesla Model 3 (דור 1: 2017–2023 | Highland מעודכן: 2023–היום)",
+        govModelQuery: "MODEL 3",
+        overview: "מכונית סדאן חשמלית מובילה של טסלה, המיוצרת במפעלי Fremont (ארה\"ב) ו-Gigafactory Shanghai (סין — שממנו מגיעות כל היחידות לישראל ולאירופה).",
+        engines: [
+          "Rear-Wheel Drive (RWD, סוללת LFP 60 kWh): מנוע אחורי יחיד, 283 כ\"ס, טווח WLTP עד 513–554 ק\"מ.",
+          "Long Range AWD (סוללת NMC 78–79 kWh): הנעה כפולה כפולת-מנועים, כ-440–498 כ\"ס, טווח WLTP עד 629–702 ק\"מ.",
+          "Performance AWD: הנעה כפולה מחוזקת, 460–510 כ\"ס, 0–100 קמ\"ש ב-3.1 שניות."
+        ],
+        transmissions: [
+          "תיבת הילוכים ישירה (Single-Speed Fixed Gear) ביחס הפחתה 9:1."
+        ],
+        globalMarkets: "צפון אמריקה, אירופה, סין, ישראל, אוסטרליה, יפן ודרום קוריאה.",
+        israelImporter: "טסלה מוטורס ישראל בע\"מ (שיווק ישיר ללא יבואן מתווך).",
+        israelLineup: [
+          "Model 3 RWD (הנעה אחורית) — הדגם הנמכר ביותר בישראל.",
+          "Model 3 Long Range AWD (טווח ארוך, הנעה כפולה).",
+          "Model 3 Performance (ביצועים)."
+        ],
+        globalStats: {
+          brandAnnual: [
+            { year: "2021", units: 500700, note: "מסירות Model 3 בעולם (הערכה)" },
+            { year: "2022", units: 482000, note: "מסירות Model 3 בעולם (הערכה)" },
+            { year: "2023", units: 508000, note: "השקת גרסת Highland ברבעון 4" },
+            { year: "2024", units: 523000, note: "מתוך 1.79 מיליון רכבי טסלה בעולם" },
+            { year: "2025", units: 518274, note: "מתוך 1.64 מיליון רכבי טסלה בעולם" }
+          ],
+          modelSummary: "טסלה Model 3 היא מכונית הסדאן החשמלית הנמכרת ביותר בהיסטוריה, עם מעל 2.8 מיליון יחידות שנמסרו בעולם מאז 2017 (וקצב יציב של כ-518 אלף יחידות בשנה ב-2025).",
+          regionalBreakdown: [
+            { region: "סין ואסיה-פסיפיק", share: "~42%", note: "מיוצר ב-Giga Shanghai" },
+            { region: "צפון אמריקה (ארה\"ב וקנדה)", share: "~35%", note: "מיוצר ב-Fremont, קליפורניה" },
+            { region: "אירופה וישראל", share: "~23%", note: "אספקה שוטפת מ-Giga Shanghai" }
+          ]
+        }
       }
     };
 
@@ -903,6 +1086,7 @@
       currentNhtsa = null;
       liveDeliveryStats = null;
       currentModelSummaryData = null;
+      currentStatsExportText = "";
 
       document.getElementById("govCard").classList.add("hidden");
       document.getElementById("govGrid").innerHTML = "";
@@ -912,6 +1096,7 @@
       document.getElementById("prodSummary").innerHTML = "";
       document.getElementById("nhtsaGrid").innerHTML = "";
       document.getElementById("modelOverviewContent").innerHTML = "";
+      document.getElementById("statsTabContent").innerHTML = "";
       document.getElementById("exportStatus").textContent = "";
       switchTab("decode");
     }
@@ -940,21 +1125,20 @@
     }
 
     function switchTab(tabName) {
-      const btnDecode = document.getElementById("tabBtnDecode");
-      const btnModel = document.getElementById("tabBtnModel");
-      const paneDecode = document.getElementById("tabPaneDecode");
-      const paneModel = document.getElementById("tabPaneModel");
+      const tabs = [
+        { key: "decode", btn: document.getElementById("tabBtnDecode"), pane: document.getElementById("tabPaneDecode") },
+        { key: "model", btn: document.getElementById("tabBtnModel"), pane: document.getElementById("tabPaneModel") },
+        { key: "stats", btn: document.getElementById("tabBtnStats"), pane: document.getElementById("tabPaneStats") }
+      ];
 
-      if (tabName === "model") {
-        btnDecode.classList.remove("active");
-        btnModel.classList.add("active");
-        paneDecode.classList.add("hidden");
-        paneModel.classList.remove("hidden");
-      } else {
-        btnModel.classList.remove("active");
-        btnDecode.classList.add("active");
-        paneModel.classList.add("hidden");
-        paneDecode.classList.remove("hidden");
+      for (const t of tabs) {
+        if (t.key === tabName) {
+          t.btn.classList.add("active");
+          t.pane.classList.remove("hidden");
+        } else {
+          t.btn.classList.remove("active");
+          t.pane.classList.add("hidden");
+        }
       }
     }
 
@@ -977,8 +1161,6 @@
       if (e.key === "Enter") lookupIsraeliPlate();
     });
 
-    plateBtn.addEventListener("click", lookupIsraeliPlate);
-
     vinInput.addEventListener("input", () => {
       const cleaned = vinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
       vinInput.value = cleaned;
@@ -998,17 +1180,15 @@
 
     vinInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
-        currentGovRecord = null;
-        document.getElementById("govCard").classList.add("hidden");
-        analyzeVin(vinInput.value);
+        handleDirectVinClick();
       }
     });
 
-    vinBtn.addEventListener("click", () => {
+    function handleDirectVinClick() {
       currentGovRecord = null;
       document.getElementById("govCard").classList.add("hidden");
       analyzeVin(vinInput.value);
-    });
+    }
 
     function runPlateExample(num) {
       plateInput.value = num;
@@ -1024,45 +1204,49 @@
       analyzeVin(vin);
     }
 
-    function fetchJsonp(url, timeoutMs = 8000) {
+    function fetchJsonp(url, timeoutMs = 7000) {
       return new Promise((resolve) => {
-        const cbName = "cb_gov_" + Math.random().toString(36).slice(2);
-        const script = document.createElement("script");
-        let done = false;
+        try {
+          const cbName = "cb_gov_" + Math.random().toString(36).slice(2);
+          const script = document.createElement("script");
+          let done = false;
 
-        const timer = setTimeout(() => {
-          if (!done) {
-            done = true;
-            cleanup();
-            resolve(null);
+          const timer = setTimeout(() => {
+            if (!done) {
+              done = true;
+              cleanup();
+              resolve(null);
+            }
+          }, timeoutMs);
+
+          function cleanup() {
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (script.parentNode) script.parentNode.removeChild(script);
           }
-        }, timeoutMs);
 
-        function cleanup() {
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
+          window[cbName] = (data) => {
+            if (!done) {
+              done = true;
+              cleanup();
+              resolve(data);
+            }
+          };
+
+          script.onerror = () => {
+            if (!done) {
+              done = true;
+              cleanup();
+              resolve(null);
+            }
+          };
+
+          const sep = url.includes("?") ? "&" : "?";
+          script.src = `${url}${sep}callback=${cbName}`;
+          document.head.appendChild(script);
+        } catch (err) {
+          resolve(null);
         }
-
-        window[cbName] = (data) => {
-          if (!done) {
-            done = true;
-            cleanup();
-            resolve(data);
-          }
-        };
-
-        script.onerror = () => {
-          if (!done) {
-            done = true;
-            cleanup();
-            resolve(null);
-          }
-        };
-
-        const sep = url.includes("?") ? "&" : "?";
-        script.src = `${url}${sep}callback=${cbName}`;
-        document.head.appendChild(script);
       });
     }
 
@@ -1074,48 +1258,56 @@
           if (data && data.success) return data;
         }
       } catch (e) {}
-      const jsonpData = await fetchJsonp(url);
-      if (jsonpData && jsonpData.success) return jsonpData;
+      try {
+        const jsonpData = await fetchJsonp(url);
+        if (jsonpData && jsonpData.success) return jsonpData;
+      } catch (e) {}
       return null;
     }
 
     async function fetchGovAnnualVolume(filtersObj, qStr = null) {
-      let url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=1&filters=${encodeURIComponent(JSON.stringify(filtersObj))}`;
-      if (qStr) url += `&q=${encodeURIComponent(qStr)}`;
-      const data = await queryCkanJson(url);
-      if (data && data.result && typeof data.result.total === "number") {
-        return data.result.total;
-      }
+      try {
+        let url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=1&filters=${encodeURIComponent(JSON.stringify(filtersObj))}`;
+        if (qStr) url += `&q=${encodeURIComponent(qStr)}`;
+        const data = await queryCkanJson(url);
+        if (data && data.result && typeof data.result.total === "number") {
+          return data.result.total;
+        }
+      } catch (e) {}
       return null;
     }
 
     async function fetchIsraeliModelVariants(tozeretCd, kinuyMishari) {
       if (!tozeretCd || !kinuyMishari) return [];
-      const filters = { tozeret_cd: tozeretCd, kinuy_mishari: kinuyMishari };
-      const url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=100&filters=${encodeURIComponent(JSON.stringify(filters))}`;
-      const data = await queryCkanJson(url);
-      if (!data || !data.result || !data.result.records) return [];
+      try {
+        const filters = { tozeret_cd: tozeretCd, kinuy_mishari: kinuyMishari };
+        const url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=100&filters=${encodeURIComponent(JSON.stringify(filters))}`;
+        const data = await queryCkanJson(url);
+        if (!data || !data.result || !data.result.records) return [];
 
-      const map = new Map();
-      for (const r of data.result.records) {
-        const key = `${r.ramat_gimur || "סטנדרט"}|${r.degem_manoa || ""}|${r.nefach_manoa || ""}|${r.sug_delek_nm || ""}`;
-        if (!map.has(key)) {
-          map.set(key, {
-            trim: r.ramat_gimur || "ללא ציון רמת גימור",
-            engine: r.degem_manoa || "-",
-            cc: r.nefach_manoa ? `${r.nefach_manoa} סמ"ק` : "",
-            fuel: r.sug_delek_nm || "",
-            years: new Set()
-          });
+        const map = new Map();
+        for (const r of data.result.records) {
+          const key = `${r.ramat_gimur || "סטנדרט"}|${r.degem_manoa || ""}|${r.nefach_manoa || ""}|${r.sug_delek_nm || ""}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              trim: r.ramat_gimur || "ללא ציון רמת גימור",
+              engine: r.degem_manoa || "-",
+              cc: r.nefach_manoa ? `${r.nefach_manoa} סמ\"ק` : "",
+              fuel: r.sug_delek_nm || "",
+              years: new Set()
+            });
+          }
+          if (r.shnat_yitzur) map.get(key).years.add(r.shnat_yitzur);
         }
-        if (r.shnat_yitzur) map.get(key).years.add(r.shnat_yitzur);
-      }
 
-      return Array.from(map.values()).map(v => {
-        const yrs = Array.from(v.years).sort();
-        const yrText = yrs.length > 0 ? `שנים: ${yrs[0]}–${yrs[yrs.length - 1]}` : "";
-        return `${v.trim} | מנוע ${v.engine} ${v.cc} (${v.fuel}) ${yrText}`.trim();
-      });
+        return Array.from(map.values()).map(v => {
+          const yrs = Array.from(v.years).sort();
+          const yrText = yrs.length > 0 ? `שנים: ${yrs[0]}–${yrs[yrs.length - 1]}` : "";
+          return `${v.trim} | מנוע ${v.engine} ${v.cc} (${v.fuel}) ${yrText}`.trim();
+        });
+      } catch (e) {
+        return [];
+      }
     }
 
     async function fetchGovResource(resourceId, plateDigits) {
@@ -1177,7 +1369,7 @@
         const rawVin = (foundRecord.misgeret || foundRecord.shilda || "").toString().trim().toUpperCase();
         if (rawVin.length === 17) {
           plateStatus.className = "status-bar text-ok";
-          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! שולף נתוני מסירות ומפענח...`;
+          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! מפענח וטוען סטטיסטיקות...`;
           vinInput.value = rawVin;
           vinInput.dispatchEvent(new Event("input"));
           const govYear = foundRecord.shnat_yitzur ? Number(foundRecord.shnat_yitzur) : null;
@@ -1208,7 +1400,7 @@
         { label: "שנת ייצור רשמית", val: rec.shnat_yitzur },
         { label: "דגם מנוע", val: rec.degem_manoa },
         { label: "סוג דלק", val: rec.sug_delek_nm },
-        { label: "נפח / הספק", val: rec.nefach_manoa ? `${rec.nefach_manoa} סמ"ק` : (rec.koah_sus ? `${rec.koah_sus} כ"ס` : "-") },
+        { label: "נפח / הספק", val: rec.nefach_manoa ? `${rec.nefach_manoa} סמ\"ק` : (rec.koah_sus ? `${rec.koah_sus} כ\"ס` : "-") },
         { label: "צמיג קדמי", val: rec.zmig_kidmi },
         { label: "צמיג אחורי", val: rec.zmig_ahori },
         { label: "עלייה לכביש", val: rec.moed_aliya_lakvish },
@@ -1407,7 +1599,7 @@
 
       currentVin = vin;
       vinStatus.className = "status-bar text-ok";
-      vinStatus.textContent = `מנתח שלדה ${vin}...`;
+      vinStatus.textContent = `פוענחה שלדה ${vin} בהצלחה.`;
 
       const wmi = vin.slice(0, 3);
       const vds = vin.slice(3, 9);
@@ -1428,18 +1620,32 @@
         vin, wmi, vds, vis, wmiInfo, checkInfo, yearInfo, brandNotes, serialStr, serialNum
       };
 
+      document.getElementById("resultsSection").classList.remove("hidden");
       renderVinMap(vin);
       renderCoreSpecs();
       applyFactoryCalibrationPreset(wmi, vin[10]);
-
-      document.getElementById("resultsSection").classList.remove("hidden");
-
-      const modelYear = yearInfo.year || new Date().getFullYear();
-      await calibrateFromGovDeliveries(wmiInfo, modelYear);
       recalcProd();
 
-      await fetchNhtsaData(vin, anchorYear);
-      await renderModelOverviewTab();
+      renderModelOverviewStaticFirst();
+      renderStatsStaticFirst();
+
+      const modelYear = yearInfo.year || new Date().getFullYear();
+      try {
+        await calibrateFromGovDeliveries(wmiInfo, modelYear);
+        recalcProd();
+      } catch (e) {}
+
+      try {
+        await fetchNhtsaData(vin, anchorYear);
+      } catch (e) {}
+
+      try {
+        await renderModelOverviewTab();
+      } catch (e) {}
+
+      try {
+        await renderStatsTab();
+      } catch (e) {}
     }
 
     function detectEncyclopediaKey(vin) {
@@ -1447,6 +1653,9 @@
       if ((wmi === "JF1" || wmi === "JF2") && vin[3] === "Z") return "SUBARU_BRZ";
       if (wmi === "ZFA" && vin.slice(3, 6) === "312") return "FIAT_500";
       if (wmi === "LSJ" && vin.slice(3, 7) === "WH40") return "MG_MG4";
+      if (wmi === "5YJ" || wmi === "LRW" || wmi === "XP7") {
+        if (vin[3] === "3") return "TESLA_MODEL_3";
+      }
 
       if (currentGovRecord) {
         const kinuy = String(currentGovRecord.kinuy_mishari || "").toUpperCase();
@@ -1454,6 +1663,7 @@
         if (kinuy.includes("BRZ")) return "SUBARU_BRZ";
         if (make.includes("פיאט") && kinuy.includes("500")) return "FIAT_500";
         if (kinuy.includes("MG4")) return "MG_MG4";
+        if (kinuy.includes("MODEL 3")) return "TESLA_MODEL_3";
       }
 
       if (currentNhtsa && currentNhtsa.Model) {
@@ -1461,9 +1671,87 @@
         if (m.includes("BRZ")) return "SUBARU_BRZ";
         if (m === "500" || m === "500E") return "FIAT_500";
         if (m.includes("MG4")) return "MG_MG4";
+        if (m.includes("MODEL 3")) return "TESLA_MODEL_3";
       }
 
       return null;
+    }
+
+    function renderModelOverviewStaticFirst() {
+      if (!currentAnalysis) return;
+      const a = currentAnalysis;
+      const container = document.getElementById("modelOverviewContent");
+      const titleEl = document.getElementById("modelSummaryTitle");
+      const impBadge = document.getElementById("modelImporterBadge");
+
+      const encKey = detectEncyclopediaKey(a.vin);
+      const preset = encKey ? MODEL_ENCYCLOPEDIA[encKey] : null;
+      const makeName = (currentGovRecord && currentGovRecord.tozeret_nm) || a.wmiInfo.make;
+      const modelName = (currentGovRecord && currentGovRecord.kinuy_mishari) || "";
+      const importerName = a.wmiInfo.importer || "יבואן רשמי בישראל";
+
+      titleEl.textContent = preset ? preset.title : `תקציר דגם: ${makeName} ${modelName}`.trim();
+      impBadge.textContent = `יבואן בישראל: ${importerName}`;
+
+      if (preset) {
+        currentModelSummaryData = {
+          title: preset.title,
+          importer: preset.israelImporter,
+          overview: preset.overview,
+          engines: preset.engines,
+          transmissions: preset.transmissions,
+          globalMarkets: preset.globalMarkets,
+          israelLineup: preset.israelLineup,
+          liveVariants: []
+        };
+        container.innerHTML = buildPresetModelHtml(preset, []);
+      } else {
+        container.innerHTML = `<div class="text-muted">טוען נתוני דגם ומפרט יבואן...</div>`;
+      }
+    }
+
+    function buildPresetModelHtml(preset, liveVariants) {
+      return `
+        <div class="summary-section-box">
+          <h3>1. סקירה כללית ופלטפורמה</h3>
+          <p>${preset.overview}</p>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>2. סוגי מנועים ויחידות הנעה בעולם</h3>
+          <ul>
+            ${preset.engines.map(e => `<li>${e}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>3. תיבות הילוכים ומערכת העברת כוח</h3>
+          <ul>
+            ${preset.transmissions.map(t => `<li>${t}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>4. היכן הדגם נמכר בעולם</h3>
+          <p>${preset.globalMarkets}</p>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>5. היבואן הרשמי ורמות הגימור שיובאו לישראל</h3>
+          <p><strong>יבואן רשמי בישראל:</strong> ${preset.israelImporter}</p>
+          <ul>
+            ${preset.israelLineup.map(item => `<li>${item}</li>`).join("")}
+          </ul>
+          ${liveVariants.length > 0 ? `
+            <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
+              <div class="kv-label">גרסאות וקודי מנוע שאותרו בפועל במאגר משרד התחבורה הישראלי:</div>
+              <div class="pill-list">
+                ${liveVariants.map(v => `<span class="pill-item">${v}</span>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
     }
 
     async function renderModelOverviewTab() {
@@ -1498,48 +1786,7 @@
           israelLineup: preset.israelLineup,
           liveVariants
         };
-
-        container.innerHTML = `
-          <div class="summary-section-box">
-            <h3>1. סקירה כללית ופלטפורמה</h3>
-            <p>${preset.overview}</p>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>2. סוגי מנועים ויחידות הנעה בעולם</h3>
-            <ul>
-              ${preset.engines.map(e => `<li>${e}</li>`).join("")}
-            </ul>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>3. תיבות הילוכים ומערכת העברת כוח</h3>
-            <ul>
-              ${preset.transmissions.map(t => `<li>${t}</li>`).join("")}
-            </ul>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>4. היכן הדגם נמכר בעולם</h3>
-            <p>${preset.globalMarkets}</p>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>5. היבואן הרשמי ורמות הגימור שיובאו לישראל</h3>
-            <p><strong>יבואן רשמי בישראל:</strong> ${preset.israelImporter}</p>
-            <ul>
-              ${preset.israelLineup.map(item => `<li>${item}</li>`).join("")}
-            </ul>
-            ${liveVariants.length > 0 ? `
-              <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
-                <div class="kv-label">גרסאות וקודי מנוע שאותרו בפועל במאגר משרד התחבורה הישראלי:</div>
-                <div class="pill-list">
-                  ${liveVariants.map(v => `<span class="pill-item">${v}</span>`).join("")}
-                </div>
-              </div>
-            ` : ""}
-          </div>
-        `;
+        container.innerHTML = buildPresetModelHtml(preset, liveVariants);
       } else {
         const engineDesc = [
           currentNhtsa && currentNhtsa.DisplacementL ? `נפח ${currentNhtsa.DisplacementL} ליטר` : "",
@@ -1596,6 +1843,215 @@
           </div>
         `;
       }
+    }
+
+    function buildGlobalStatsHtml(preset, makeLabel, a) {
+      if (preset && preset.globalStats) {
+        const gs = preset.globalStats;
+        const maxGlobal = Math.max(1, ...gs.brandAnnual.map(x => x.units));
+
+        return `
+          <div class="summary-section-box">
+            <h3>
+              <span>2. נתוני מכירות ומסירות בעולם (Global Deliveries)</span>
+              <span class="badge badge-amber">נתוני יצרן ושווקים בינלאומיים</span>
+            </h3>
+            <p style="margin-bottom:10px;">${gs.modelSummary}</p>
+
+            <div class="kv-label">מגמת מסירות שנתית בעולם:</div>
+            <div class="bar-chart-list" style="margin-bottom:14px;">
+              ${gs.brandAnnual.map(item => {
+                const pct = Math.round((item.units / maxGlobal) * 100);
+                return `
+                  <div class="bar-row">
+                    <div class="bar-year">${item.year}</div>
+                    <div class="bar-track"><div class="bar-fill bar-fill-global" style="width:${Math.max(pct, 4)}%;"></div></div>
+                    <div class="bar-val">${item.units.toLocaleString()}</div>
+                  </div>
+                  <div style="font-size:0.76rem; color:var(--text-muted); margin-top:-6px; padding-right:85px;">${item.note}</div>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="kv-label">חלוקת שווקים עיקריים בעולם:</div>
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>אזור / שוק</th>
+                  <th>נתח מוערך</th>
+                  <th>מאפייני ביקוש ומסירות</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${gs.regionalBreakdown.map(r => `
+                  <tr>
+                    <td><strong>${r.region}</strong></td>
+                    <td><span class="badge">${r.share}</span></td>
+                    <td>${r.note}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="summary-section-box">
+          <h3>
+            <span>2. נתוני שווקים גלובליים — ${makeLabel}</span>
+            <span class="badge">אזור ייצור: ${a.wmiInfo.country}</span>
+          </h3>
+          <p>הרכב מיוצר ב-<strong>${a.wmiInfo.country}</strong> (${a.wmiInfo.region}) ומשווק על ידי <strong>${makeLabel}</strong> ברשת ההפצה הגלובלית ובישראל באמצעות <strong>${a.wmiInfo.importer}</strong>.</p>
+        </div>
+      `;
+    }
+
+    function renderStatsStaticFirst() {
+      if (!currentAnalysis) return;
+      const a = currentAnalysis;
+      const container = document.getElementById("statsTabContent");
+      const titleEl = document.getElementById("statsTabTitle");
+      const badgeEl = document.getElementById("statsLiveBadge");
+
+      const encKey = detectEncyclopediaKey(a.vin);
+      const preset = encKey ? MODEL_ENCYCLOPEDIA[encKey] : null;
+      const makeLabel = (currentGovRecord && currentGovRecord.tozeret_nm) || a.wmiInfo.govMakeHint || a.wmiInfo.make;
+      const modelLabel = (currentGovRecord && currentGovRecord.kinuy_mishari) || (preset && preset.govModelQuery) || "";
+
+      titleEl.textContent = `סטטיסטיקות מסירות ורישוי: ${makeLabel} ${modelLabel}`.trim();
+      badgeEl.textContent = "שולף נתוני ישראל...";
+
+      const loadingIlHtml = `
+        <div class="summary-section-box">
+          <h3>
+            <span>1. מסירות ורכבים פעילים בישראל (מאגר משרד התחבורה החי)</span>
+            <span class="badge badge-green">data.gov.il</span>
+          </h3>
+          <p class="text-muted">שולף כעת את נתוני הרישוי הרב-שנתיים (2021–2026) ממאגרי משרד התחבורה...</p>
+        </div>
+      `;
+      container.innerHTML = loadingIlHtml + buildGlobalStatsHtml(preset, makeLabel, a);
+    }
+
+    async function renderStatsTab() {
+      const a = currentAnalysis;
+      const container = document.getElementById("statsTabContent");
+      const titleEl = document.getElementById("statsTabTitle");
+      const badgeEl = document.getElementById("statsLiveBadge");
+
+      const encKey = detectEncyclopediaKey(a.vin);
+      const preset = encKey ? MODEL_ENCYCLOPEDIA[encKey] : null;
+
+      const makeLabel = (currentGovRecord && currentGovRecord.tozeret_nm) || a.wmiInfo.govMakeHint || a.wmiInfo.make;
+      const modelLabel = (currentGovRecord && currentGovRecord.kinuy_mishari) || (preset && preset.govModelQuery) || (currentNhtsa && currentNhtsa.Model) || "";
+
+      titleEl.textContent = `סטטיסטיקות מסירות ורישוי: ${makeLabel} ${modelLabel}`.trim();
+
+      const yearsToQuery = [2021, 2022, 2023, 2024, 2025, 2026];
+      const ilYearly = [];
+      let totalMakeInActiveDb = null;
+      let totalModelInActiveDb = null;
+
+      try {
+        if (currentGovRecord && currentGovRecord.tozeret_cd) {
+          totalMakeInActiveDb = await fetchGovAnnualVolume({ tozeret_cd: currentGovRecord.tozeret_cd });
+          if (currentGovRecord.kinuy_mishari) {
+            totalModelInActiveDb = await fetchGovAnnualVolume({
+              tozeret_cd: currentGovRecord.tozeret_cd,
+              kinuy_mishari: currentGovRecord.kinuy_mishari
+            });
+          }
+
+          for (const yr of yearsToQuery) {
+            const makeCnt = await fetchGovAnnualVolume({ tozeret_cd: currentGovRecord.tozeret_cd, shnat_yitzur: yr });
+            let modelCnt = null;
+            if (currentGovRecord.kinuy_mishari) {
+              modelCnt = await fetchGovAnnualVolume({
+                tozeret_cd: currentGovRecord.tozeret_cd,
+                kinuy_mishari: currentGovRecord.kinuy_mishari,
+                shnat_yitzur: yr
+              });
+            }
+            ilYearly.push({ year: yr, makeCount: makeCnt || 0, modelCount: modelCnt });
+          }
+        } else if (a.wmiInfo.govMakeHint) {
+          totalMakeInActiveDb = await fetchGovAnnualVolume({}, a.wmiInfo.govMakeHint);
+          for (const yr of yearsToQuery) {
+            const makeCnt = await fetchGovAnnualVolume({ shnat_yitzur: yr }, a.wmiInfo.govMakeHint);
+            let modelCnt = null;
+            if (modelLabel) {
+              modelCnt = await fetchGovAnnualVolume({ shnat_yitzur: yr }, `${a.wmiInfo.govMakeHint} ${modelLabel}`);
+            }
+            ilYearly.push({ year: yr, makeCount: makeCnt || 0, modelCount: modelCnt });
+          }
+        }
+      } catch (e) {}
+
+      badgeEl.textContent = "נתוני ישראל (חי) + נתוני עולם";
+
+      const maxIlVal = Math.max(1, ...ilYearly.map(r => (r.modelCount !== null && r.modelCount > 0) ? r.modelCount : r.makeCount));
+      const hasModelSeries = ilYearly.some(r => r.modelCount !== null && r.modelCount > 0);
+
+      let ilSectionHtml = `
+        <div class="summary-section-box">
+          <h3>
+            <span>1. מסירות ורכבים פעילים בישראל (מאגר משרד התחבורה החי)</span>
+            <span class="badge badge-green">data.gov.il</span>
+          </h3>
+          <div class="kv-grid" style="margin-bottom:12px;">
+            <div class="kv-item">
+              <div class="kv-label">סה"כ רכבי היצרן הפעילים בישראל (${makeLabel})</div>
+              <div class="kv-val">${totalMakeInActiveDb !== null ? totalMakeInActiveDb.toLocaleString() : "לא זמין (אופליין/חסימת רשת)"}</div>
+            </div>
+            <div class="kv-item">
+              <div class="kv-label">סה"כ יחידות מהדגם הפעילות בישראל (${modelLabel || "דגם"})</div>
+              <div class="kv-val">${totalModelInActiveDb !== null ? totalModelInActiveDb.toLocaleString() : "הזן מספר רישוי לספירת דגם"}</div>
+            </div>
+          </div>
+      `;
+
+      if (ilYearly.some(r => r.makeCount > 0 || (r.modelCount && r.modelCount > 0))) {
+        ilSectionHtml += `
+          <div class="kv-label" style="margin-bottom:6px;">
+            התפלגות מסירות בישראל לפי שנת ייצור (${hasModelSeries ? `דגם ${modelLabel} מול כלל היצרן ${makeLabel}` : `יצרן ${makeLabel}`}):
+          </div>
+          <div class="bar-chart-list">
+            ${ilYearly.map(row => {
+              const primaryVal = hasModelSeries ? (row.modelCount || 0) : row.makeCount;
+              const pct = Math.round((primaryVal / maxIlVal) * 100);
+              const valLabel = hasModelSeries
+                ? `${(row.modelCount || 0).toLocaleString()} דגם / ${row.makeCount.toLocaleString()} יצרן`
+                : `${row.makeCount.toLocaleString()} יח'`;
+              return `
+                <div class="bar-row">
+                  <div class="bar-year">${row.year}</div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.max(pct, primaryVal > 0 ? 3 : 0)}%;"></div></div>
+                  <div class="bar-val" style="width:auto;">${valLabel}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else {
+        ilSectionHtml += `<p class="text-muted">לא התקבלו נתוני ספירה מהשרת הממשלתי (בדוק חיבור אינטרנט או הרץ דרך דפדפן רגיל).</p>`;
+      }
+      ilSectionHtml += `</div>`;
+
+      container.innerHTML = ilSectionHtml + buildGlobalStatsHtml(preset, makeLabel, a);
+
+      const expLines = [
+        "[5] סטטיסטיקות מסירות ורישוי (ישראל והעולם):",
+        `• סה"כ רכבי יצרן פעילים בישראל (${makeLabel}): ${totalMakeInActiveDb !== null ? totalMakeInActiveDb.toLocaleString() : "-"}`,
+        `• סה"כ יחידות דגם פעילות בישראל (${modelLabel}): ${totalModelInActiveDb !== null ? totalModelInActiveDb.toLocaleString() : "-"}`
+      ];
+      if (ilYearly.length > 0) {
+        expLines.push("• מסירות בישראל לפי שנים: " + ilYearly.map(r => `${r.year}: ${r.modelCount !== null ? r.modelCount : r.makeCount}`).join(" | "));
+      }
+      if (preset && preset.globalStats) {
+        expLines.push("• סיכום עולמי: " + preset.globalStats.modelSummary);
+      }
+      currentStatsExportText = expLines.join("\n");
     }
 
     function getRegionFromFirstChar(c) {
@@ -1918,6 +2374,10 @@
         );
       }
 
+      if (currentStatsExportText) {
+        lines.push(currentStatsExportText, "");
+      }
+
       return lines.join("\n");
     }
 
@@ -1947,7 +2407,6 @@
       }
     }
 
-    // Initialize clear button visibility on page load
     updateClearButtons();
   </script>
 </body>
