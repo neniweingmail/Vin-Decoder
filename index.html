@@ -127,6 +127,7 @@
     }
 
     .plate-wrapper {
+      position: relative;
       display: flex;
       align-items: stretch;
       background: var(--il-yellow);
@@ -163,12 +164,55 @@
       outline: none;
       font-family: monospace;
       direction: ltr;
+      padding: 0 34px;
     }
 
     .vin-input-row {
+      position: relative;
       display: flex;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .clear-field-btn {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, opacity 0.15s;
+      z-index: 2;
+    }
+
+    .clear-field-btn.plate-clear {
+      background: rgba(0, 0, 0, 0.18);
+      color: #000000;
+    }
+
+    .clear-field-btn.plate-clear:hover {
+      background: rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+    }
+
+    .clear-field-btn.vin-clear {
+      background: rgba(148, 163, 184, 0.22);
+      color: #e2e8f0;
+    }
+
+    .clear-field-btn.vin-clear:hover {
+      background: rgba(239, 68, 68, 0.85);
+      color: #ffffff;
     }
 
     input[type="text"].vin-box,
@@ -193,6 +237,7 @@
       text-align: center;
       font-weight: 700;
       height: 48px;
+      padding: 10px 36px;
     }
 
     input:focus, select:focus {
@@ -275,6 +320,43 @@
     .text-warn { color: #fbbf24; }
     .text-err { color: #f87171; }
     .text-muted { color: var(--text-muted); }
+
+    /* Navigation Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 160px;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+    }
 
     .vin-map {
       display: grid;
@@ -364,6 +446,55 @@
       word-break: break-word;
     }
 
+    .summary-section-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .summary-section-box h3 {
+      font-size: 0.96rem;
+      color: #60a5fa;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .summary-section-box p, .summary-section-box li {
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+
+    .summary-section-box ul {
+      padding-right: 18px;
+      margin-top: 6px;
+    }
+
+    .summary-section-box li {
+      margin-bottom: 5px;
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill-item {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
     .timeline-track {
       height: 16px;
       background: var(--surface-alt);
@@ -425,9 +556,9 @@
     <header>
       <div>
         <h1>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</h1>
-        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, ספירת מסירות דגם/יצרן חיה ושיערוך חודש ייצור</p>
+        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, ספירת מסירות, תקציר דגם מקיף והצלבת NHTSA</p>
       </div>
-      <span class="badge">v4 — Live Delivery Volume Calibration</span>
+      <span class="badge">v5.1 — Quick Clear &amp; Model Tab</span>
     </header>
 
     <div class="grid-2">
@@ -444,6 +575,7 @@
             <span>ישראל</span>
           </div>
           <input id="plateInput" class="plate-input" type="text" inputmode="numeric" maxlength="10" placeholder="876-08-803" />
+          <button id="clearPlateBtn" type="button" class="clear-field-btn plate-clear hidden" title="נקה מספר רישוי וחיפוש קודם" aria-label="נקה מספר רישוי" onclick="clearPlateField()">✕</button>
         </div>
         <button id="plateBtn" class="btn btn-il" type="button">אתר מספר שלדה ופענח</button>
         <div class="examples-row">
@@ -463,6 +595,7 @@
         <label for="vinInput">מספר שלדה (VIN):</label>
         <div class="vin-input-row">
           <input id="vinInput" class="vin-box" type="text" maxlength="17" placeholder="JF1ZDBS17T9701587" />
+          <button id="clearVinBtn" type="button" class="clear-field-btn vin-clear hidden" title="נקה מספר שלדה ותוצאות" aria-label="נקה מספר שלדה" onclick="clearVinField()">✕</button>
         </div>
         <button id="vinBtn" class="btn btn-primary" type="button">פענח מספר שלדה</button>
         <div class="examples-row">
@@ -487,90 +620,114 @@
 
     <!-- Results Section -->
     <div id="resultsSection" class="hidden">
-      <!-- 17 Char Map -->
-      <div class="card">
-        <div class="card-title">
-          <span>מפת מבנה השלדה (תווים 1–17)</span>
-          <span id="checkDigitBadge" class="badge">ספרת ביקורת</span>
-        </div>
-        <div id="vinMap" class="vin-map"></div>
-        <div id="charDetailBox" class="char-detail-box">לחץ על כל תו במפה למעלה כדי לראות את תפקידו בתקן ISO 3779.</div>
+      <!-- Tabs Navigation -->
+      <div class="tabs-nav" role="tablist">
+        <button id="tabBtnDecode" type="button" class="tab-btn active" onclick="switchTab('decode')">
+          פענוח שלדה ורישוי (VIN &amp; Gov)
+        </button>
+        <button id="tabBtnModel" type="button" class="tab-btn" onclick="switchTab('model')">
+          תקציר הדגם, מנועים, גירים ויבואן בישראל
+        </button>
       </div>
 
-      <!-- Core Decoded Specs -->
-      <div class="card">
-        <div class="card-title">
-          <span>ניתוח הנדסי ומפרט יצרן (ISO 3779 + OEM)</span>
-          <span id="wmiRegionBadge" class="badge">אזור ייצור</span>
-        </div>
-        <div id="coreGrid" class="kv-grid"></div>
-      </div>
-
-      <!-- Production Week Estimator -->
-      <div class="card">
-        <div class="card-title">
-          <span>הערכת חודש ושבוע ייצור (מבוסס מסירות מאגר שנתיות + מספר סידורי)</span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span id="liveVolBadge" class="badge badge-green">ממתין לנתוני מסירות</span>
-            <button type="button" class="btn btn-secondary" onclick="toggleCalib()">כיול מתקדם</button>
+      <!-- TAB 1: Decode & Gov & Production -->
+      <div id="tabPaneDecode">
+        <!-- 17 Char Map -->
+        <div class="card">
+          <div class="card-title">
+            <span>מפת מבנה השלדה (תווים 1–17)</span>
+            <span id="checkDigitBadge" class="badge">ספרת ביקורת</span>
           </div>
+          <div id="vinMap" class="vin-map"></div>
+          <div id="charDetailBox" class="char-detail-box">לחץ על כל תו במפה למעלה כדי לראות את תפקידו בתקן ISO 3779.</div>
         </div>
-        <div id="prodSummary" class="kv-grid"></div>
-        <div class="timeline-track">
-          <div id="timelineFill" class="timeline-fill" style="width: 50%;"></div>
-        </div>
-        <div class="timeline-labels">
-          <span id="tlStart">תחילת שנת דגם (שבוע 1)</span>
-          <span id="tlMid">אמצע מחזור (שבוע 26)</span>
-          <span id="tlEnd">סוף מחזור (שבוע 52)</span>
-        </div>
-        <p id="prodNote" class="text-muted" style="font-size:0.84rem; margin-top:8px;"></p>
 
-        <div id="calibPanel" class="calib-panel">
-          <strong style="font-size:0.88rem; color:#e2e8f0;">בחירת בסיס ספירת מסירות / כיול ידני:</strong>
-          <div class="calib-grid">
-            <div>
-              <label for="volSourceSelect">מקור היקף שנתי לחישוב:</label>
-              <select id="volSourceSelect" class="calib-box" onchange="onVolSourceChange()">
-                <option value="live_make_prev">מסירות יצרן בישראל — שנת דגם קודמת (מלאה)</option>
-                <option value="live_make_curr">מסירות יצרן בישראל — שנת דגם נוכחית</option>
-                <option value="live_model_prev">מסירות דגם ספציפי בישראל — שנת דגם קודמת</option>
-                <option value="factory_preset">הערכה גלובלית / ידנית (למטה)</option>
-              </select>
-            </div>
-            <div>
-              <label for="calibVolume">כמות רכבים שנתית (מכנה לחישוב):</label>
-              <input id="calibVolume" class="calib-box" type="number" min="1" max="5000000" value="60000" onchange="recalcProd()" />
-            </div>
-            <div>
-              <label for="calibStartMonth">חודש תחילת שנת הדגם:</label>
-              <select id="calibStartMonth" class="calib-box" onchange="recalcProd()">
-                <option value="7">יולי (שנה קודמת)</option>
-                <option value="8" selected>אוגוסט (שנה קודמת)</option>
-                <option value="9">ספטמבר (שנה קודמת)</option>
-                <option value="10">אוקטובר (שנה קודמת)</option>
-                <option value="1">ינואר (אותה שנה)</option>
-              </select>
-            </div>
-            <div>
-              <label for="refSerial">סידורי של רכב ייחוס B-Pillar (אופציונלי):</label>
-              <input id="refSerial" class="calib-box" type="number" placeholder="למשל 701100" onchange="recalcProd()" />
-            </div>
-            <div>
-              <label for="refDate">תאריך ייצור רכב ייחוס (MM/YYYY):</label>
-              <input id="refDate" class="calib-box" type="text" placeholder="10/2025" onchange="recalcProd()" />
+        <!-- Core Decoded Specs -->
+        <div class="card">
+          <div class="card-title">
+            <span>ניתוח הנדסי ומפרט יצרן (ISO 3779 + OEM)</span>
+            <span id="wmiRegionBadge" class="badge">אזור ייצור</span>
+          </div>
+          <div id="coreGrid" class="kv-grid"></div>
+        </div>
+
+        <!-- Production Week Estimator -->
+        <div class="card">
+          <div class="card-title">
+            <span>הערכת חודש ושבוע ייצור (מבוסס מסירות מאגר שנתיות + מספר סידורי)</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span id="liveVolBadge" class="badge badge-green">ממתין לנתוני מסירות</span>
+              <button type="button" class="btn btn-secondary" onclick="toggleCalib()">כיול מתקדם</button>
             </div>
           </div>
+          <div id="prodSummary" class="kv-grid"></div>
+          <div class="timeline-track">
+            <div id="timelineFill" class="timeline-fill" style="width: 50%;"></div>
+          </div>
+          <div class="timeline-labels">
+            <span id="tlStart">תחילת שנת דגם (שבוע 1)</span>
+            <span id="tlMid">אמצע מחזור (שבוע 26)</span>
+            <span id="tlEnd">סוף מחזור (שבוע 52)</span>
+          </div>
+          <p id="prodNote" class="text-muted" style="font-size:0.84rem; margin-top:8px;"></p>
+
+          <div id="calibPanel" class="calib-panel">
+            <strong style="font-size:0.88rem; color:#e2e8f0;">בחירת בסיס ספירת מסירות / כיול ידני:</strong>
+            <div class="calib-grid">
+              <div>
+                <label for="volSourceSelect">מקור היקף שנתי לחישוב:</label>
+                <select id="volSourceSelect" class="calib-box" onchange="onVolSourceChange()">
+                  <option value="live_make_prev">מסירות יצרן בישראל — שנת דגם קודמת (מלאה)</option>
+                  <option value="live_make_curr">מסירות יצרן בישראל — שנת דגם נוכחית</option>
+                  <option value="live_model_prev">מסירות דגם ספציפי בישראל — שנת דגם קודמת</option>
+                  <option value="factory_preset">הערכה גלובלית / ידנית (למטה)</option>
+                </select>
+              </div>
+              <div>
+                <label for="calibVolume">כמות רכבים שנתית (מכנה לחישוב):</label>
+                <input id="calibVolume" class="calib-box" type="number" min="1" max="5000000" value="60000" onchange="recalcProd()" />
+              </div>
+              <div>
+                <label for="calibStartMonth">חודש תחילת שנת הדגם:</label>
+                <select id="calibStartMonth" class="calib-box" onchange="recalcProd()">
+                  <option value="7">יולי (שנה קודמת)</option>
+                  <option value="8" selected>אוגוסט (שנה קודמת)</option>
+                  <option value="9">ספטמבר (שנה קודמת)</option>
+                  <option value="10">אוקטובר (שנה קודמת)</option>
+                  <option value="1">ינואר (אותה שנה)</option>
+                </select>
+              </div>
+              <div>
+                <label for="refSerial">סידורי של רכב ייחוס B-Pillar (אופציונלי):</label>
+                <input id="refSerial" class="calib-box" type="number" placeholder="למשל 701100" onchange="recalcProd()" />
+              </div>
+              <div>
+                <label for="refDate">תאריך ייצור רכב ייחוס (MM/YYYY):</label>
+                <input id="refDate" class="calib-box" type="text" placeholder="10/2025" onchange="recalcProd()" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NHTSA Enrichment -->
+        <div class="card">
+          <div class="card-title">
+            <span>הצלבת מאגר NHTSA vPIC הבינלאומי</span>
+            <span id="nhtsaStatusBadge" class="badge">ממתין</span>
+          </div>
+          <div id="nhtsaGrid" class="kv-grid"></div>
         </div>
       </div>
 
-      <!-- NHTSA Enrichment -->
-      <div class="card">
-        <div class="card-title">
-          <span>הצלבת מאגר NHTSA vPIC הבינלאומי</span>
-          <span id="nhtsaStatusBadge" class="badge">ממתין</span>
+      <!-- TAB 2: Model Summary, Engines, Transmissions, Global Markets & Israeli Importer -->
+      <div id="tabPaneModel" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span id="modelSummaryTitle">סקירת דגם, יחידות הנעה, שווקים ויבואן בישראל</span>
+            <span id="modelImporterBadge" class="badge badge-green">יבואן רשמי</span>
+          </div>
+          <div id="modelOverviewContent"></div>
         </div>
-        <div id="nhtsaGrid" class="kv-grid"></div>
       </div>
 
       <!-- Export Actions -->
@@ -591,6 +748,7 @@
     let currentAnalysis = null;
     let currentNhtsa = null;
     let liveDeliveryStats = null;
+    let currentModelSummaryData = null;
 
     const ACTIVE_CARS_RESOURCE = "053cea08-09bc-40ec-8f7a-156f0677aff3";
 
@@ -603,32 +761,98 @@
     ];
 
     const WMI_MAP = {
-      "JF1": { make: "Subaru (סובארו)", govMakeHint: "סובארו", country: "יפן (Fuji Heavy Industries)", region: "אסיה" },
-      "JF2": { make: "Subaru SUV/MPV (סובארו)", govMakeHint: "סובארו", country: "יפן", region: "אסיה" },
-      "4S3": { make: "Subaru (סובארו ארה\"ב)", govMakeHint: "סובארו", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
-      "4S4": { make: "Subaru SUV (סובארו ארה\"ב)", govMakeHint: "סובארו", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
-      "ZFA": { make: "Fiat (פיאט)", govMakeHint: "פיאט", country: "איטליה / פולין", region: "אירופה" },
-      "ZFF": { make: "Ferrari (פרארי)", govMakeHint: "פרארי", country: "איטליה", region: "אירופה" },
-      "ZAR": { make: "Alfa Romeo (אלפא רומיאו)", govMakeHint: "אלפא רומיאו", country: "איטליה", region: "אירופה" },
-      "LSJ": { make: "MG / SAIC Motor", govMakeHint: "מ.ג", country: "סין", region: "אסיה" },
-      "LSV": { make: "SAIC Volkswagen", govMakeHint: "פולקסווגן", country: "סין", region: "אסיה" },
-      "5YJ": { make: "Tesla (טסלה)", govMakeHint: "טסלה", country: "ארה\"ב (קליפורניה/טקסס)", region: "צפון אמריקה" },
-      "LRW": { make: "Tesla China (טסלה שנגחאי)", govMakeHint: "טסלה", country: "סין", region: "אסיה" },
-      "XP7": { make: "Tesla Berlin (טסלה גרמניה)", govMakeHint: "טסלה", country: "גרמניה", region: "אירופה" },
-      "WVW": { make: "Volkswagen (פולקסווגן)", govMakeHint: "פולקסווגן", country: "גרמניה", region: "אירופה" },
-      "WAU": { make: "Audi (אאודי)", govMakeHint: "אאודי", country: "גרמניה", region: "אירופה" },
-      "WBA": { make: "BMW (ב.מ.וו)", govMakeHint: "ב.מ.וו", country: "גרמניה", region: "אירופה" },
-      "WDB": { make: "Mercedes-Benz (מרצדס)", govMakeHint: "מרצדס", country: "גרמניה", region: "אירופה" },
-      "W1K": { make: "Mercedes-Benz (מרצדס)", govMakeHint: "מרצדס", country: "גרמניה", region: "אירופה" },
-      "JTD": { make: "Toyota (טויוטה)", govMakeHint: "טויוטה", country: "יפן", region: "אסיה" },
-      "JHM": { make: "Honda (הונדה)", govMakeHint: "הונדה", country: "יפן", region: "אסיה" },
-      "JMZ": { make: "Mazda (מאזדה)", govMakeHint: "מאזדה", country: "יפן", region: "אסיה" },
-      "KMH": { make: "Hyundai (יונדאי)", govMakeHint: "יונדאי", country: "דרום קוריאה", region: "אסיה" },
-      "KNA": { make: "Kia (קיה)", govMakeHint: "קיה", country: "דרום קוריאה", region: "אסיה" },
-      "VF1": { make: "Renault (רנו)", govMakeHint: "רנו", country: "צרפת", region: "אירופה" },
-      "VF3": { make: "Peugeot (פיג'ו)", govMakeHint: "פיג'ו", country: "צרפת", region: "אירופה" },
-      "VF7": { make: "Citroën (סיטרואן)", govMakeHint: "סיטרואן", country: "צרפת", region: "אירופה" },
-      "YV1": { make: "Volvo (וולוו)", govMakeHint: "וולוו", country: "שוודיה", region: "אירופה" }
+      "JF1": { make: "Subaru (סובארו)", govMakeHint: "סובארו", country: "יפן (Fuji Heavy Industries / Subaru Corp)", region: "אסיה", importer: "סמל\"ת (סוכנות מכוניות לים התיכון בע\"מ)" },
+      "JF2": { make: "Subaru SUV/MPV (סובארו)", govMakeHint: "סובארו", country: "יפן", region: "אסיה", importer: "סמל\"ת (סוכנות מכוניות לים התיכון בע\"מ)" },
+      "4S3": { make: "Subaru (סובארו ארה\"ב)", govMakeHint: "סובארו", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה", importer: "סמל\"ת (יבואן רשמי) / ייבוא מקביל" },
+      "4S4": { make: "Subaru SUV (סובארו ארה\"ב)", govMakeHint: "סובארו", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה", importer: "סמל\"ת (יבואן רשמי) / ייבוא מקביל" },
+      "ZFA": { make: "Fiat (פיאט)", govMakeHint: "פיאט", country: "איטליה / פולין", region: "אירופה", importer: "סמל\"ת (סוכנות מכוניות לים התיכון בע\"מ)" },
+      "ZFF": { make: "Ferrari (פרארי)", govMakeHint: "פרארי", country: "איטליה", region: "אירופה", importer: "סמל\"ת (אוטו איטליה)" },
+      "ZAR": { make: "Alfa Romeo (אלפא רומיאו)", govMakeHint: "אלפא רומיאו", country: "איטליה", region: "אירופה", importer: "סמל\"ת (סוכנות מכוניות לים התיכון בע\"מ)" },
+      "LSJ": { make: "MG / SAIC Motor", govMakeHint: "מ.ג", country: "סין", region: "אסיה", importer: "קבוצת לובינסקי (דוד לובינסקי בע\"מ)" },
+      "LSV": { make: "SAIC Volkswagen", govMakeHint: "פולקסווגן", country: "סין", region: "אסיה", importer: "צ'מפיון מוטורס" },
+      "5YJ": { make: "Tesla (טסלה)", govMakeHint: "טסלה", country: "ארה\"ב (קליפורניה/טקסס)", region: "צפון אמריקה", importer: "טסלה מוטורס ישראל בע\"מ (שיווק ישיר)" },
+      "LRW": { make: "Tesla China (טסלה שנגחאי)", govMakeHint: "טסלה", country: "סין", region: "אסיה", importer: "טסלה מוטורס ישראל בע\"מ (שיווק ישיר)" },
+      "XP7": { make: "Tesla Berlin (טסלה גרמניה)", govMakeHint: "טסלה", country: "גרמניה", region: "אירופה", importer: "טסלה מוטורס ישראל בע\"מ (שיווק ישיר)" },
+      "WVW": { make: "Volkswagen (פולקסווגן)", govMakeHint: "פולקסווגן", country: "גרמניה", region: "אירופה", importer: "צ'מפיון מוטורס" },
+      "WAU": { make: "Audi (אאודי)", govMakeHint: "אאודי", country: "גרמניה", region: "אירופה", importer: "צ'מפיון מוטורס" },
+      "WBA": { make: "BMW (ב.מ.וו)", govMakeHint: "ב.מ.וו", country: "גרמניה", region: "אירופה", importer: "דלק מוטורס" },
+      "WDB": { make: "Mercedes-Benz (מרצדס)", govMakeHint: "מרצדס", country: "גרמניה", region: "אירופה", importer: "כלמוביל" },
+      "W1K": { make: "Mercedes-Benz (מרצדס)", govMakeHint: "מרצדס", country: "גרמניה", region: "אירופה", importer: "כלמוביל" },
+      "JTD": { make: "Toyota (טויוטה)", govMakeHint: "טויוטה", country: "יפן", region: "אסיה", importer: "יוניון מוטורס" },
+      "JHM": { make: "Honda (הונדה)", govMakeHint: "הונדה", country: "יפן", region: "אסיה", importer: "מאיר חברה למכוניות ומשאיות" },
+      "JMZ": { make: "Mazda (מאזדה)", govMakeHint: "מאזדה", country: "יפן", region: "אסיה", importer: "דלק מוטורס" },
+      "KMH": { make: "Hyundai (יונדאי)", govMakeHint: "יונדאי", country: "דרום קוריאה", region: "אסיה", importer: "כלמוביל" },
+      "KNA": { make: "Kia (קיה)", govMakeHint: "קיה", country: "דרום קוריאה", region: "אסיה", importer: "טלקאר" },
+      "VF1": { make: "Renault (רנו)", govMakeHint: "רנו", country: "צרפת", region: "אירופה", importer: "פריסבי (קרסו מוטורס)" },
+      "VF3": { make: "Peugeot (פיג'ו)", govMakeHint: "פיג'ו", country: "צרפת", region: "אירופה", importer: "קבוצת לובינסקי" },
+      "VF7": { make: "Citroën (סיטרואן)", govMakeHint: "סיטרואן", country: "צרפת", region: "אירופה", importer: "קבוצת לובינסקי" },
+      "YV1": { make: "Volvo (וולוו)", govMakeHint: "וולוו", country: "שוודיה", region: "אירופה", importer: "מאיר חברה למכוניות ומשאיות" }
+    };
+
+    const MODEL_ENCYCLOPEDIA = {
+      "SUBARU_BRZ": {
+        title: "Subaru BRZ (דור 1 ZC6: 2012–2020 | דור 2 ZD8: 2022–היום)",
+        overview: "מכונית ספורט קופה 2+2 בעלת הנעה אחורית (RWD) ודיפרנציאל מוגבל החלקה (Torsen LSD), שפותחה בשיתוף פעולה הנדסי עם טויוטה (אחות תאומה ל-GT86 / GR86) ומיוצרת בלעדית במפעל Gunma Oizumi ביפן.",
+        engines: [
+          "דור 1 (2012–2020, קוד מנוע FA20): בוקסר 4 צילינדרים אטמוספרי, 1,998 סמ\"ק, הזרקה כפולה D-4S, הספק של 200–205 כ\"ס ומומנט 20.9 קג\"מ.",
+          "דור 2 (2022–היום, קוד מנוע FA24D): בוקסר 4 צילינדרים אטמוספרי מוגדל, 2,387 סמ\"ק, הזרקה ישירה ועקיפה D-4S, הספק של 228–234 כ\"ס (ב-7,000 סל\"ד) ומומנט 25.4 קג\"מ (ב-3,700 סל\"ד)."
+        ],
+        transmissions: [
+          "תיבה ידנית 6 הילוכים (Aisin TL70 / AZ6) עם יחס העברה סופי 4.100 בדור 2 (או 4.300 בדור 1 מאוחר).",
+          "תיבה אוטומטית 6 הילוכים פלנטרית עם מנופי העברה מההגה, מצב Sport/Snow ו-Rev-Matching בהורדת הילוך."
+        ],
+        globalMarkets: "נמכרת בצפון אמריקה (ארה\"ב וקנדה — השוק הגדול ביותר), יפן, אוסטרליה וניו זילנד, ישראל, ומדינות נבחרות באסיה ובמפרץ. באירופה שיווק הדור השני הופסק ב-2024 עקב תקנות בטיחות GSR2.",
+        israelImporter: "סמל\"ת (סוכנות מכוניות לים התיכון בע\"מ) — היבואן הרשמי של סובארו בישראל.",
+        israelLineup: [
+          "דור 1 (2013–2020): גרסת 2.0L ידנית ואוטומטית (רמת גימור אחת עשירה עם מושבי עור/אלקנטרה).",
+          "דור 2 (2023–2024): מנוע 2.4L ברמות גימור Limited ידנית ו-Limited אוטומטית (כולל מערכת EyeSight).",
+          "דור 2 מעודכן (2025–2026): שיווק בתקינה אמריקאית/בינלאומית ב-3 גרסאות — Premium ידנית (6MT), Limited אוטומטית (6AT), וגרסת הקצה tS ידנית (6MT) הכוללת בלמי Brembo מוגדלים (4 בוכנות מלפנים, 2 מאחור), בולמי זעזועים Hitachi Astemo SFRD וכיול שלדה של STI."
+        ]
+      },
+      "FIAT_500": {
+        title: "Fiat 500 (פלטפורמת Type 312: 2007–2024 | חשמלית 500e: 2020–היום)",
+        overview: "מכונית מיני עירונית אייקונית בעלת הנעה קדמית, שיוצרה עבור השוק האירופי והישראלי במפעל Tychy בפולין (ולצפון אמריקה במקסיקו). בדור 312 התבססה על פלטפורמת פנדה משודרגת.",
+        engines: [
+          "1.2 ליטר 8 שסתומים (סדרת FIRE, קוד 169A4000): 4 צילינדרים, 1,242 סמ\"ק, 69 כ\"ס — המנוע הנפוץ והאמין ביותר בישראל.",
+          "0.9 ליטר TwinAir טורבו: 2 צילינדרים, 875 סמ\"ק, 85 או 105 כ\"ס.",
+          "1.4 ליטר 16 שסתומים: 100 כ\"ס (ובגרסאות Abarth 500/595/695 עם טורבו: 135–180 כ\"ס).",
+          "1.0 ליטר Mild-Hybrid (מ-2020): 3 צילינדרים אטמוספרי עם סיוע חשמלי 12V, 70 כ\"ס.",
+          "500e חשמלית מלאה (פלטפורמה ייעודית חדשה מ-2020, ייצור בטורינו איטליה): 95 כ\"ס (סוללת 23.8 kWh) או 118 כ\"ס (סוללת 42 kWh)."
+        ],
+        transmissions: [
+          "ידנית 5 הילוכים (בדגמי 1.2L) או 6 הילוכים (בדגמי 1.4L, TwinAir ו-Hybrid).",
+          "רובוטית חד-מצמדית 5 הילוכים (Dualogic) — נפוצה מאוד בדגמי 1.2L בישראל.",
+          "אוטומטית פלנטרית 6 הילוכים (Aisin) — שווקה בעיקר בגרסאות התקינה האמריקאית."
+        ],
+        globalMarkets: "אירופה (איטליה, בריטניה, צרפת, גרמניה), ישראל, יפן, צפון אמריקה (2011–2019 ובגרסה חשמלית מ-2024) ודרום אמריקה.",
+        israelImporter: "סמל\"ת (סוכנות מכוניות לים התיכון בע\"מ) — היבואן הרשמי של פיאט ואבארט בישראל.",
+        israelLineup: [
+          "דגמי בנזין 1.2L (69 כ\"ס) ברמות גימור Pop, Lounge, Star ו-Anniversario עם גיר ידני או רובוטי Dualogic (כולל גרסת קבריולט 500C).",
+          "גרסאות 0.9 TwinAir (85 כ\"ס) ו-1.4L (100 כ\"ס) בשנים מוקדמות יותר.",
+          "פיאט 500e החשמלית (מ-2021): גרסאות האצ'בק, 3+1 וקבריולט עם סוללת 42 kWh (118 כ\"ס)."
+        ]
+      },
+      "MG_MG4": {
+        title: "MG4 Electric (פלטפורמת MSP / Nebula: 2022–היום)",
+        overview: "משפחתית האצ'בק חשמלית מלאה של קונצרן SAIC Motor הסיני, הראשונה של המותג המבוססת על פלטפורמת MSP (Modular Scalable Platform) ייעודית להנעה אחורית או כפולה וחלוקת משקל 50:50.",
+        engines: [
+          "Standard Range (51 kWh LFP): מנוע אחורי יחיד (RWD), הספק 170 כ\"ס (125 kW) ומומנט 25.5 קג\"מ.",
+          "Comfort / Luxury (64 kWh NMC): מנוע אחורי יחיד (RWD), הספק 204 כ\"ס (150 kW) ומומנט 25.5 קג\"מ.",
+          "Extended Range (77 kWh NMC): מנוע אחורי יחיד (RWD), הספק 245 כ\"ס (180 kW) ומומנט 35.7 קג\"מ, טווח WLTP עד 520 ק\"מ.",
+          "XPOWER (64 kWh NMC): הנעה כפולה כפולת-מנועים (AWD), הספק משולב 435 כ\"ס (320 kW) ומומנט 61.2 קג\"מ (0–100 קמ\"ש ב-3.8 שניות)."
+        ],
+        transmissions: [
+          "תיבת הילוכים ישירה (Single-Speed Reduction Gear) ללא הילוכים מתחלפים, עם בורר חוגה אלקטרוני ו-4 מצבי בלימה רגנרטיבית (כולל נהיגת דוושה אחת One-Pedal)."
+        ],
+        globalMarkets: "סין (נמכרת תחת השם MG Mulan / MG4), אירופה (בריטניה, גרמניה, צרפת, נורווגיה), ישראל, אוסטרליה וניו זילנד, ותאילנד.",
+        israelImporter: "קבוצת לובינסקי (דוד לובינסקי בע\"מ) — היבואן הרשמי של MG בישראל.",
+        israelLineup: [
+          "Standard 51 kWh (170 כ\"ס) — גרסת הכניסה.",
+          "Comfort 64 kWh (204 כ\"ס) ו-Luxury 64 kWh (204 כ\"ס, כולל מצלמות 360, מושבים מחוממים ומערכת בטיחות מורחבת).",
+          "Extended Range 77 kWh (245 כ\"ס) — גרסת הטווח הארוך.",
+          "XPOWER AWD 64 kWh (435 כ\"ס) — גרסת הביצועים כפולת ההנעה."
+        ]
+      }
     };
 
     const YEAR_CODES = [
@@ -647,10 +871,79 @@
     const plateInput = document.getElementById("plateInput");
     const plateBtn = document.getElementById("plateBtn");
     const plateStatus = document.getElementById("plateStatus");
+    const clearPlateBtn = document.getElementById("clearPlateBtn");
     const vinInput = document.getElementById("vinInput");
     const vinBtn = document.getElementById("vinBtn");
     const vinStatus = document.getElementById("vinStatus");
     const vinCounter = document.getElementById("vinCounter");
+    const clearVinBtn = document.getElementById("clearVinBtn");
+
+    function updateClearButtons() {
+      clearPlateBtn.classList.toggle("hidden", plateInput.value.trim().length === 0);
+      clearVinBtn.classList.toggle("hidden", vinInput.value.trim().length === 0);
+    }
+
+    function resetPreviousSearchResults() {
+      currentVin = "";
+      currentGovRecord = null;
+      currentAnalysis = null;
+      currentNhtsa = null;
+      liveDeliveryStats = null;
+      currentModelSummaryData = null;
+
+      document.getElementById("govCard").classList.add("hidden");
+      document.getElementById("govGrid").innerHTML = "";
+      document.getElementById("resultsSection").classList.add("hidden");
+      document.getElementById("vinMap").innerHTML = "";
+      document.getElementById("coreGrid").innerHTML = "";
+      document.getElementById("prodSummary").innerHTML = "";
+      document.getElementById("nhtsaGrid").innerHTML = "";
+      document.getElementById("modelOverviewContent").innerHTML = "";
+      document.getElementById("exportStatus").textContent = "";
+      switchTab("decode");
+    }
+
+    function clearPlateField() {
+      plateInput.value = "";
+      vinInput.value = "";
+      vinCounter.textContent = "0 / 17";
+      plateStatus.className = "status-bar text-muted";
+      plateStatus.textContent = "מאתר שלדה ממאגרי רכב פעיל, מבוטל/לא פעיל, כבד, דו-גלגלי וייבוא אישי.";
+      vinStatus.className = "status-bar text-muted";
+      vinStatus.textContent = "ללא אותיות I, O, Q לפי תקן ISO 3779.";
+      resetPreviousSearchResults();
+      updateClearButtons();
+      plateInput.focus();
+    }
+
+    function clearVinField() {
+      vinInput.value = "";
+      vinCounter.textContent = "0 / 17";
+      vinStatus.className = "status-bar text-muted";
+      vinStatus.textContent = "ללא אותיות I, O, Q לפי תקן ISO 3779.";
+      resetPreviousSearchResults();
+      updateClearButtons();
+      vinInput.focus();
+    }
+
+    function switchTab(tabName) {
+      const btnDecode = document.getElementById("tabBtnDecode");
+      const btnModel = document.getElementById("tabBtnModel");
+      const paneDecode = document.getElementById("tabPaneDecode");
+      const paneModel = document.getElementById("tabPaneModel");
+
+      if (tabName === "model") {
+        btnDecode.classList.remove("active");
+        btnModel.classList.add("active");
+        paneDecode.classList.add("hidden");
+        paneModel.classList.remove("hidden");
+      } else {
+        btnModel.classList.remove("active");
+        btnDecode.classList.add("active");
+        paneModel.classList.add("hidden");
+        paneDecode.classList.remove("hidden");
+      }
+    }
 
     plateInput.addEventListener("input", () => {
       let digits = plateInput.value.replace(/\D/g, "").slice(0, 8);
@@ -661,6 +954,7 @@
       } else {
         plateInput.value = digits;
       }
+      updateClearButtons();
     });
 
     plateInput.addEventListener("keydown", (e) => {
@@ -673,6 +967,7 @@
       const cleaned = vinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
       vinInput.value = cleaned;
       vinCounter.textContent = `${cleaned.length} / 17`;
+      updateClearButtons();
       if (/[IOQ]/.test(cleaned)) {
         vinStatus.className = "status-bar text-err";
         vinStatus.textContent = "שגיאה: התווים I, O, Q אסורים בתקן VIN בינלאומי.";
@@ -765,7 +1060,6 @@
       return null;
     }
 
-    // Queries data.gov.il for exact total delivery counts (result.total) for a make/model in a full calendar/model year
     async function fetchGovAnnualVolume(filtersObj, qStr = null) {
       let url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=1&filters=${encodeURIComponent(JSON.stringify(filtersObj))}`;
       if (qStr) url += `&q=${encodeURIComponent(qStr)}`;
@@ -774,6 +1068,35 @@
         return data.result.total;
       }
       return null;
+    }
+
+    async function fetchIsraeliModelVariants(tozeretCd, kinuyMishari) {
+      if (!tozeretCd || !kinuyMishari) return [];
+      const filters = { tozeret_cd: tozeretCd, kinuy_mishari: kinuyMishari };
+      const url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=100&filters=${encodeURIComponent(JSON.stringify(filters))}`;
+      const data = await queryCkanJson(url);
+      if (!data || !data.result || !data.result.records) return [];
+
+      const map = new Map();
+      for (const r of data.result.records) {
+        const key = `${r.ramat_gimur || "סטנדרט"}|${r.degem_manoa || ""}|${r.nefach_manoa || ""}|${r.sug_delek_nm || ""}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            trim: r.ramat_gimur || "ללא ציון רמת גימור",
+            engine: r.degem_manoa || "-",
+            cc: r.nefach_manoa ? `${r.nefach_manoa} סמ"ק` : "",
+            fuel: r.sug_delek_nm || "",
+            years: new Set()
+          });
+        }
+        if (r.shnat_yitzur) map.get(key).years.add(r.shnat_yitzur);
+      }
+
+      return Array.from(map.values()).map(v => {
+        const yrs = Array.from(v.years).sort();
+        const yrText = yrs.length > 0 ? `שנים: ${yrs[0]}–${yrs[yrs.length - 1]}` : "";
+        return `${v.trim} | מנוע ${v.engine} ${v.cc} (${v.fuel}) ${yrText}`.trim();
+      });
     }
 
     async function fetchGovResource(resourceId, plateDigits) {
@@ -835,7 +1158,7 @@
         const rawVin = (foundRecord.misgeret || foundRecord.shilda || "").toString().trim().toUpperCase();
         if (rawVin.length === 17) {
           plateStatus.className = "status-bar text-ok";
-          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! שולף נתוני מסירות שנתיות ומפענח...`;
+          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! שולף נתוני מסירות ומפענח...`;
           vinInput.value = rawVin;
           vinInput.dispatchEvent(new Event("input"));
           const govYear = foundRecord.shnat_yitzur ? Number(foundRecord.shnat_yitzur) : null;
@@ -975,7 +1298,6 @@
       return notes.length > 0 ? notes.join(" | ") : "פענוח תקן ISO 3779 כללי (ראה הצלבת NHTSA בהמשך)";
     }
 
-    // Fetches real registration counts from data.gov.il for the full previous model year & current model year
     async function calibrateFromGovDeliveries(wmiInfo, modelYear) {
       const badge = document.getElementById("liveVolBadge");
       badge.textContent = "שולף מסירות ממאגר משרד התחבורה...";
@@ -1071,7 +1393,12 @@
       const wmi = vin.slice(0, 3);
       const vds = vin.slice(3, 9);
       const vis = vin.slice(9, 17);
-      const wmiInfo = WMI_MAP[wmi] || { make: `יצרן לפי קוד ${wmi}`, country: getRegionFromFirstChar(vin[0]), region: getRegionFromFirstChar(vin[0]) };
+      const wmiInfo = WMI_MAP[wmi] || {
+        make: `יצרן לפי קוד ${wmi}`,
+        country: getRegionFromFirstChar(vin[0]),
+        region: getRegionFromFirstChar(vin[0]),
+        importer: "יש לבדוק מול מאגר משרד התחבורה לפי מספר רישוי"
+      };
       const checkInfo = validateCheckDigit(vin);
       const yearInfo = decodeModelYear(vin[9], vin, anchorYear);
       const brandNotes = decodeBrandSpecific(vin);
@@ -1093,6 +1420,163 @@
       recalcProd();
 
       await fetchNhtsaData(vin, anchorYear);
+      await renderModelOverviewTab();
+    }
+
+    function detectEncyclopediaKey(vin) {
+      const wmi = vin.slice(0, 3);
+      if ((wmi === "JF1" || wmi === "JF2") && vin[3] === "Z") return "SUBARU_BRZ";
+      if (wmi === "ZFA" && vin.slice(3, 6) === "312") return "FIAT_500";
+      if (wmi === "LSJ" && vin.slice(3, 7) === "WH40") return "MG_MG4";
+
+      if (currentGovRecord) {
+        const kinuy = String(currentGovRecord.kinuy_mishari || "").toUpperCase();
+        const make = String(currentGovRecord.tozeret_nm || "");
+        if (kinuy.includes("BRZ")) return "SUBARU_BRZ";
+        if (make.includes("פיאט") && kinuy.includes("500")) return "FIAT_500";
+        if (kinuy.includes("MG4")) return "MG_MG4";
+      }
+
+      if (currentNhtsa && currentNhtsa.Model) {
+        const m = String(currentNhtsa.Model).toUpperCase();
+        if (m.includes("BRZ")) return "SUBARU_BRZ";
+        if (m === "500" || m === "500E") return "FIAT_500";
+        if (m.includes("MG4")) return "MG_MG4";
+      }
+
+      return null;
+    }
+
+    async function renderModelOverviewTab() {
+      const a = currentAnalysis;
+      const container = document.getElementById("modelOverviewContent");
+      const titleEl = document.getElementById("modelSummaryTitle");
+      const impBadge = document.getElementById("modelImporterBadge");
+
+      const encKey = detectEncyclopediaKey(a.vin);
+      const preset = encKey ? MODEL_ENCYCLOPEDIA[encKey] : null;
+
+      let liveVariants = [];
+      if (currentGovRecord && currentGovRecord.tozeret_cd && currentGovRecord.kinuy_mishari) {
+        liveVariants = await fetchIsraeliModelVariants(currentGovRecord.tozeret_cd, currentGovRecord.kinuy_mishari);
+      }
+
+      const makeName = (currentGovRecord && currentGovRecord.tozeret_nm) || (currentNhtsa && currentNhtsa.Make) || a.wmiInfo.make;
+      const modelName = (currentGovRecord && currentGovRecord.kinuy_mishari) || (currentNhtsa && currentNhtsa.Model) || "";
+      const importerName = a.wmiInfo.importer || "יבואן רשמי בישראל";
+
+      titleEl.textContent = preset ? preset.title : `תקציר דגם: ${makeName} ${modelName}`.trim();
+      impBadge.textContent = `יבואן בישראל: ${importerName}`;
+
+      if (preset) {
+        currentModelSummaryData = {
+          title: preset.title,
+          importer: preset.israelImporter,
+          overview: preset.overview,
+          engines: preset.engines,
+          transmissions: preset.transmissions,
+          globalMarkets: preset.globalMarkets,
+          israelLineup: preset.israelLineup,
+          liveVariants
+        };
+
+        container.innerHTML = `
+          <div class="summary-section-box">
+            <h3>1. סקירה כללית ופלטפורמה</h3>
+            <p>${preset.overview}</p>
+          </div>
+
+          <div class="summary-section-box">
+            <h3>2. סוגי מנועים ויחידות הנעה בעולם</h3>
+            <ul>
+              ${preset.engines.map(e => `<li>${e}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="summary-section-box">
+            <h3>3. תיבות הילוכים ומערכת העברת כוח</h3>
+            <ul>
+              ${preset.transmissions.map(t => `<li>${t}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="summary-section-box">
+            <h3>4. היכן הדגם נמכר בעולם</h3>
+            <p>${preset.globalMarkets}</p>
+          </div>
+
+          <div class="summary-section-box">
+            <h3>5. היבואן הרשמי ורמות הגימור שיובאו לישראל</h3>
+            <p><strong>יבואן רשמי בישראל:</strong> ${preset.israelImporter}</p>
+            <ul>
+              ${preset.israelLineup.map(item => `<li>${item}</li>`).join("")}
+            </ul>
+            ${liveVariants.length > 0 ? `
+              <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
+                <div class="kv-label">גרסאות וקודי מנוע שאותרו בפועל במאגר משרד התחבורה הישראלי:</div>
+                <div class="pill-list">
+                  ${liveVariants.map(v => `<span class="pill-item">${v}</span>`).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else {
+        const engineDesc = [
+          currentNhtsa && currentNhtsa.DisplacementL ? `נפח ${currentNhtsa.DisplacementL} ליטר` : "",
+          currentNhtsa && currentNhtsa.EngineCylinders ? `${currentNhtsa.EngineCylinders} צילינדרים` : "",
+          currentNhtsa && currentNhtsa.FuelTypePrimary ? `הנעה/דלק: ${currentNhtsa.FuelTypePrimary}` : "",
+          currentGovRecord && currentGovRecord.degem_manoa ? `קוד מנוע ברישוי ישראלי: ${currentGovRecord.degem_manoa}` : ""
+        ].filter(Boolean).join(" | ") || "פרטי מנוע לפי מפרט היצרן / NHTSA.";
+
+        const transDesc = [
+          currentNhtsa && currentNhtsa.TransmissionStyle ? `תיבת הילוכים: ${currentNhtsa.TransmissionStyle}` : "",
+          currentNhtsa && currentNhtsa.DriveType ? `סוג הנעה: ${currentNhtsa.DriveType}` : ""
+        ].filter(Boolean).join(" | ") || "מפורט בכרטיס הנתונים הטכניים.";
+
+        const plantDesc = (currentNhtsa && (currentNhtsa.PlantCountry || currentNhtsa.PlantCity))
+          ? `מיוצר ב-${currentNhtsa.PlantCity || ""} ${currentNhtsa.PlantCountry || ""} ומשווק בשווקי היצרן הבינלאומיים (${a.wmiInfo.region} וישראל).`
+          : `מיוצר ב-${a.wmiInfo.country} ומשווק בשווקים הבינלאומיים של ${makeName}.`;
+
+        currentModelSummaryData = {
+          title: `${makeName} ${modelName}`.trim(),
+          importer: importerName,
+          overview: `רכב מתוצרת ${makeName} (${a.wmiInfo.country}), תצורת מרכב ${(currentNhtsa && currentNhtsa.BodyClass) || "פרטי/מסחרי"}.`,
+          engines: [engineDesc],
+          transmissions: [transDesc],
+          globalMarkets: plantDesc,
+          israelLineup: liveVariants.length > 0 ? liveVariants : ["הדגם מיובא לישראל על ידי היבואן הרשמי ו/או יבואנים מקבילים."],
+          liveVariants
+        };
+
+        container.innerHTML = `
+          <div class="summary-section-box">
+            <h3>1. סקירה כללית</h3>
+            <p>${currentModelSummaryData.overview}</p>
+          </div>
+          <div class="summary-section-box">
+            <h3>2. יחידות הנעה ומנוע</h3>
+            <p>${engineDesc}</p>
+          </div>
+          <div class="summary-section-box">
+            <h3>3. תיבת הילוכים והנעה</h3>
+            <p>${transDesc}</p>
+          </div>
+          <div class="summary-section-box">
+            <h3>4. ייצור ושווקים בעולם</h3>
+            <p>${plantDesc}</p>
+          </div>
+          <div class="summary-section-box">
+            <h3>5. יבואן רשמי וגרסאות שאותרו במאגר הישראלי</h3>
+            <p><strong>יבואן בישראל:</strong> ${importerName}</p>
+            ${liveVariants.length > 0 ? `
+              <div class="pill-list">
+                ${liveVariants.map(v => `<span class="pill-item">${v}</span>`).join("")}
+              </div>
+            ` : `<p class="text-muted" style="margin-top:6px;">הזן מספר רישוי ישראלי בשדה 1 כדי לשלוף את כל רמות הגימור וקודי המנוע שיובאו לישראל.</p>`}
+          </div>
+        `;
+      }
     }
 
     function getRegionFromFirstChar(c) {
@@ -1195,7 +1679,10 @@
       const volEl = document.getElementById("calibVolume");
       const monthEl = document.getElementById("calibStartMonth");
 
-      if (wmi === "JF1" || wmi === "JF2") {
+      if ((wmi === "JF1" || wmi === "JF2") && currentAnalysis && currentAnalysis.vin[3] === "Z") {
+        volEl.value = 7500;
+        monthEl.value = 8;
+      } else if (wmi === "JF1" || wmi === "JF2") {
         volEl.value = 35000;
         monthEl.value = 8;
       } else if (wmi === "ZFA") {
@@ -1213,7 +1700,6 @@
       }
     }
 
-    // Calculates estimated production month & week using Serial Number modulo Annual Volume from data.gov.il
     function recalcProd() {
       if (!currentAnalysis) return;
       const a = currentAnalysis;
@@ -1224,7 +1710,6 @@
       const refDateStr = (document.getElementById("refDate").value || "").trim();
       const volSource = document.getElementById("volSourceSelect").value;
 
-      // Relative position within annual volume (handles series prefixes via modulo when serial > annualVol)
       const effectivePos = a.serialNum <= annualVol ? a.serialNum : (a.serialNum % annualVol);
       let ratio = Math.min(0.99, Math.max(0.01, effectivePos / annualVol));
 
@@ -1259,7 +1744,6 @@
         }
       }
 
-      // Cross-check against Israeli first registration date if available (production cannot be after registration)
       let regGuardNote = "";
       if (currentGovRecord && currentGovRecord.moed_aliya_lakvish) {
         const parts = String(currentGovRecord.moed_aliya_lakvish).split("-");
@@ -1376,7 +1860,7 @@
 
       if (a.prodEstimate) {
         lines.push(
-          "[2] הערכת תקופת ייצור (מבוססת מסירות שנתיות):",
+          "[2] הערכת תקופת ייצור:",
           `• חודש ושנה משוערים: ${a.prodEstimate.monthLabel}`,
           `• טווח שבועות ייצור (ISO): שבוע ${a.prodEstimate.weekLow}–${a.prodEstimate.weekHigh}`,
           `• שיטת חישוב: ${a.prodEstimate.methodDesc}`,
@@ -1400,12 +1884,17 @@
         );
       }
 
-      if (currentNhtsa && currentNhtsa.Make) {
+      if (currentModelSummaryData) {
+        const m = currentModelSummaryData;
         lines.push(
-          "[4] הצלבת מאגר NHTSA vPIC:",
-          `• יצרן ודגם: ${currentNhtsa.Make} ${currentNhtsa.Model || ""} (${currentNhtsa.ModelYear || ""})`,
-          `• מרכב ומנוע: ${currentNhtsa.BodyClass || "-"} | ${currentNhtsa.DisplacementL || "-"}L | ${currentNhtsa.FuelTypePrimary || "-"}`,
-          `• מפעל הרכבה: ${currentNhtsa.PlantCity || ""} ${currentNhtsa.PlantCountry || ""}`,
+          "[4] תקציר דגם, מנועים, גירים ויבואן בישראל:",
+          `• כותרת: ${m.title}`,
+          `• יבואן רשמי בישראל: ${m.importer}`,
+          `• סקירה: ${m.overview}`,
+          `• מנועים: ${m.engines.join(" ; ")}`,
+          `• תיבות הילוכים: ${m.transmissions.join(" ; ")}`,
+          `• שווקים בעולם: ${m.globalMarkets}`,
+          `• גרסאות שיובאו לישראל: ${m.israelLineup.join(" ; ")}`,
           ""
         );
       }
