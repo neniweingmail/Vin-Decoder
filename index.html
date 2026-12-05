@@ -77,6 +77,12 @@
       border: 1px solid rgba(59, 130, 246, 0.35);
     }
 
+    .badge-green {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -105,6 +111,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
       color: #f1f5f9;
       border-bottom: 1px solid var(--border);
@@ -418,9 +425,9 @@
     <header>
       <div>
         <h1>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</h1>
-        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה (7 ו-8 ספרות), פענוח יצרן, הערכת שבוע ייצור והצלבת NHTSA</p>
+        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, ספירת מסירות דגם/יצרן חיה ושיערוך חודש ייצור</p>
       </div>
-      <span class="badge">v3 — Multi-Query 7/8 Digits</span>
+      <span class="badge">v4 — Live Delivery Volume Calibration</span>
     </header>
 
     <div class="grid-2">
@@ -502,8 +509,11 @@
       <!-- Production Week Estimator -->
       <div class="card">
         <div class="card-title">
-          <span>הערכת שבוע וחודש ייצור (מבוסס מספר סידורי VIS)</span>
-          <button type="button" class="btn btn-secondary" onclick="toggleCalib()">הגדרות כיול מתקדם</button>
+          <span>הערכת חודש ושבוע ייצור (מבוסס מסירות מאגר שנתיות + מספר סידורי)</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span id="liveVolBadge" class="badge badge-green">ממתין לנתוני מסירות</span>
+            <button type="button" class="btn btn-secondary" onclick="toggleCalib()">כיול מתקדם</button>
+          </div>
         </div>
         <div id="prodSummary" class="kv-grid"></div>
         <div class="timeline-track">
@@ -514,14 +524,23 @@
           <span id="tlMid">אמצע מחזור (שבוע 26)</span>
           <span id="tlEnd">סוף מחזור (שבוע 52)</span>
         </div>
-        <p id="prodNote" class="text-muted" style="font-size:0.82rem; margin-top:8px;"></p>
+        <p id="prodNote" class="text-muted" style="font-size:0.84rem; margin-top:8px;"></p>
 
         <div id="calibPanel" class="calib-panel">
-          <strong style="font-size:0.88rem; color:#e2e8f0;">כיול ידני / אינטרפולציה מרכב ייחוס (B-Pillar):</strong>
+          <strong style="font-size:0.88rem; color:#e2e8f0;">בחירת בסיס ספירת מסירות / כיול ידני:</strong>
           <div class="calib-grid">
             <div>
-              <label for="calibVolume">היקף ייצור שנתי משוער במפעל:</label>
-              <input id="calibVolume" class="calib-box" type="number" min="100" max="2000000" value="60000" onchange="recalcProd()" />
+              <label for="volSourceSelect">מקור היקף שנתי לחישוב:</label>
+              <select id="volSourceSelect" class="calib-box" onchange="onVolSourceChange()">
+                <option value="live_make_prev">מסירות יצרן בישראל — שנת דגם קודמת (מלאה)</option>
+                <option value="live_make_curr">מסירות יצרן בישראל — שנת דגם נוכחית</option>
+                <option value="live_model_prev">מסירות דגם ספציפי בישראל — שנת דגם קודמת</option>
+                <option value="factory_preset">הערכה גלובלית / ידנית (למטה)</option>
+              </select>
+            </div>
+            <div>
+              <label for="calibVolume">כמות רכבים שנתית (מכנה לחישוב):</label>
+              <input id="calibVolume" class="calib-box" type="number" min="1" max="5000000" value="60000" onchange="recalcProd()" />
             </div>
             <div>
               <label for="calibStartMonth">חודש תחילת שנת הדגם:</label>
@@ -534,12 +553,12 @@
               </select>
             </div>
             <div>
-              <label for="refSerial">מספר סידורי של רכב ייחוס (אופציונלי):</label>
-              <input id="refSerial" class="calib-box" type="number" placeholder="למשל 120000" onchange="recalcProd()" />
+              <label for="refSerial">סידורי של רכב ייחוס B-Pillar (אופציונלי):</label>
+              <input id="refSerial" class="calib-box" type="number" placeholder="למשל 701100" onchange="recalcProd()" />
             </div>
             <div>
               <label for="refDate">תאריך ייצור רכב ייחוס (MM/YYYY):</label>
-              <input id="refDate" class="calib-box" type="text" placeholder="03/2023" onchange="recalcProd()" />
+              <input id="refDate" class="calib-box" type="text" placeholder="10/2025" onchange="recalcProd()" />
             </div>
           </div>
         </div>
@@ -571,9 +590,12 @@
     let currentGovRecord = null;
     let currentAnalysis = null;
     let currentNhtsa = null;
+    let liveDeliveryStats = null;
+
+    const ACTIVE_CARS_RESOURCE = "053cea08-09bc-40ec-8f7a-156f0677aff3";
 
     const GOV_RESOURCES = [
-      { id: "053cea08-09bc-40ec-8f7a-156f0677aff3", name: "מאגר רכב פרטי ומסחרי פעיל" },
+      { id: ACTIVE_CARS_RESOURCE, name: "מאגר רכב פרטי ומסחרי פעיל" },
       { id: "851ecab1-0622-4dbe-a6c7-f950cf82abf9", name: "מאגר רכבים לא פעילים / מבוטלים" },
       { id: "cd3acc5c-03c3-4c89-9c54-d40f93c0d790", name: "מאגר רכב כבד (מעל 3.5 טון)" },
       { id: "bf9df4e2-d90d-4c0a-a400-19e15af8e95f", name: "מאגר רכב דו-גלגלי" },
@@ -581,32 +603,32 @@
     ];
 
     const WMI_MAP = {
-      "JF1": { make: "Subaru (סובארו)", country: "יפן (Fuji Heavy Industries)", region: "אסיה" },
-      "JF2": { make: "Subaru SUV/MPV (סובארו)", country: "יפן", region: "אסיה" },
-      "4S3": { make: "Subaru (סובארו ארה\"ב)", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
-      "4S4": { make: "Subaru SUV (סובארו ארה\"ב)", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
-      "ZFA": { make: "Fiat (פיאט)", country: "איטליה / פולין", region: "אירופה" },
-      "ZFF": { make: "Ferrari (פרארי)", country: "איטליה", region: "אירופה" },
-      "ZAR": { make: "Alfa Romeo (אלפא רומיאו)", country: "איטליה", region: "אירופה" },
-      "LSJ": { make: "MG / SAIC Motor", country: "סין", region: "אסיה" },
-      "LSV": { make: "SAIC Volkswagen", country: "סין", region: "אסיה" },
-      "5YJ": { make: "Tesla (טסלה)", country: "ארה\"ב (קליפורניה/טקסס)", region: "צפון אמריקה" },
-      "LRW": { make: "Tesla China (טסלה שנגחאי)", country: "סין", region: "אסיה" },
-      "XP7": { make: "Tesla Berlin (טסלה גרמניה)", country: "גרמניה", region: "אירופה" },
-      "WVW": { make: "Volkswagen (פולקסווגן)", country: "גרמניה", region: "אירופה" },
-      "WAU": { make: "Audi (אאודי)", country: "גרמניה", region: "אירופה" },
-      "WBA": { make: "BMW (ב.מ.וו)", country: "גרמניה", region: "אירופה" },
-      "WDB": { make: "Mercedes-Benz (מרצדס)", country: "גרמניה", region: "אירופה" },
-      "W1K": { make: "Mercedes-Benz (מרצדס)", country: "גרמניה", region: "אירופה" },
-      "JTD": { make: "Toyota (טויוטה)", country: "יפן", region: "אסיה" },
-      "JHM": { make: "Honda (הונדה)", country: "יפן", region: "אסיה" },
-      "JMZ": { make: "Mazda (מאזדה)", country: "יפן", region: "אסיה" },
-      "KMH": { make: "Hyundai (יונדאי)", country: "דרום קוריאה", region: "אסיה" },
-      "KNA": { make: "Kia (קיה)", country: "דרום קוריאה", region: "אסיה" },
-      "VF1": { make: "Renault (רנו)", country: "צרפת", region: "אירופה" },
-      "VF3": { make: "Peugeot (פיג'ו)", country: "צרפת", region: "אירופה" },
-      "VF7": { make: "Citroën (סיטרואן)", country: "צרפת", region: "אירופה" },
-      "YV1": { make: "Volvo (וולוו)", country: "שוודיה", region: "אירופה" }
+      "JF1": { make: "Subaru (סובארו)", govMakeHint: "סובארו", country: "יפן (Fuji Heavy Industries)", region: "אסיה" },
+      "JF2": { make: "Subaru SUV/MPV (סובארו)", govMakeHint: "סובארו", country: "יפן", region: "אסיה" },
+      "4S3": { make: "Subaru (סובארו ארה\"ב)", govMakeHint: "סובארו", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
+      "4S4": { make: "Subaru SUV (סובארו ארה\"ב)", govMakeHint: "סובארו", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
+      "ZFA": { make: "Fiat (פיאט)", govMakeHint: "פיאט", country: "איטליה / פולין", region: "אירופה" },
+      "ZFF": { make: "Ferrari (פרארי)", govMakeHint: "פרארי", country: "איטליה", region: "אירופה" },
+      "ZAR": { make: "Alfa Romeo (אלפא רומיאו)", govMakeHint: "אלפא רומיאו", country: "איטליה", region: "אירופה" },
+      "LSJ": { make: "MG / SAIC Motor", govMakeHint: "מ.ג", country: "סין", region: "אסיה" },
+      "LSV": { make: "SAIC Volkswagen", govMakeHint: "פולקסווגן", country: "סין", region: "אסיה" },
+      "5YJ": { make: "Tesla (טסלה)", govMakeHint: "טסלה", country: "ארה\"ב (קליפורניה/טקסס)", region: "צפון אמריקה" },
+      "LRW": { make: "Tesla China (טסלה שנגחאי)", govMakeHint: "טסלה", country: "סין", region: "אסיה" },
+      "XP7": { make: "Tesla Berlin (טסלה גרמניה)", govMakeHint: "טסלה", country: "גרמניה", region: "אירופה" },
+      "WVW": { make: "Volkswagen (פולקסווגן)", govMakeHint: "פולקסווגן", country: "גרמניה", region: "אירופה" },
+      "WAU": { make: "Audi (אאודי)", govMakeHint: "אאודי", country: "גרמניה", region: "אירופה" },
+      "WBA": { make: "BMW (ב.מ.וו)", govMakeHint: "ב.מ.וו", country: "גרמניה", region: "אירופה" },
+      "WDB": { make: "Mercedes-Benz (מרצדס)", govMakeHint: "מרצדס", country: "גרמניה", region: "אירופה" },
+      "W1K": { make: "Mercedes-Benz (מרצדס)", govMakeHint: "מרצדס", country: "גרמניה", region: "אירופה" },
+      "JTD": { make: "Toyota (טויוטה)", govMakeHint: "טויוטה", country: "יפן", region: "אסיה" },
+      "JHM": { make: "Honda (הונדה)", govMakeHint: "הונדה", country: "יפן", region: "אסיה" },
+      "JMZ": { make: "Mazda (מאזדה)", govMakeHint: "מאזדה", country: "יפן", region: "אסיה" },
+      "KMH": { make: "Hyundai (יונדאי)", govMakeHint: "יונדאי", country: "דרום קוריאה", region: "אסיה" },
+      "KNA": { make: "Kia (קיה)", govMakeHint: "קיה", country: "דרום קוריאה", region: "אסיה" },
+      "VF1": { make: "Renault (רנו)", govMakeHint: "רנו", country: "צרפת", region: "אירופה" },
+      "VF3": { make: "Peugeot (פיג'ו)", govMakeHint: "פיג'ו", country: "צרפת", region: "אירופה" },
+      "VF7": { make: "Citroën (סיטרואן)", govMakeHint: "סיטרואן", country: "צרפת", region: "אירופה" },
+      "YV1": { make: "Volvo (וולוו)", govMakeHint: "וולוו", country: "שוודיה", region: "אירופה" }
     };
 
     const YEAR_CODES = [
@@ -730,7 +752,30 @@
       });
     }
 
-    // Multi-strategy lookup supporting both numeric and string fields in data.gov.il (essential for 7-digit plates)
+    async function queryCkanJson(url) {
+      try {
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success) return data;
+        }
+      } catch (e) {}
+      const jsonpData = await fetchJsonp(url);
+      if (jsonpData && jsonpData.success) return jsonpData;
+      return null;
+    }
+
+    // Queries data.gov.il for exact total delivery counts (result.total) for a make/model in a full calendar/model year
+    async function fetchGovAnnualVolume(filtersObj, qStr = null) {
+      let url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=1&filters=${encodeURIComponent(JSON.stringify(filtersObj))}`;
+      if (qStr) url += `&q=${encodeURIComponent(qStr)}`;
+      const data = await queryCkanJson(url);
+      if (data && data.result && typeof data.result.total === "number") {
+        return data.result.total;
+      }
+      return null;
+    }
+
     async function fetchGovResource(resourceId, plateDigits) {
       const numVal = Number(plateDigits);
       const strVal = String(plateDigits);
@@ -742,20 +787,9 @@
       ];
 
       for (const url of queryUrls) {
-        try {
-          const res = await fetch(url);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.success && data.result && data.result.records && data.result.records.length > 0) {
-              const exact = data.result.records.find(r => String(r.mispar_rechev || "").replace(/\D/g, "") === strVal);
-              if (exact) return exact;
-            }
-          }
-        } catch (e) {}
-
-        const jsonpData = await fetchJsonp(url);
-        if (jsonpData && jsonpData.success && jsonpData.result && jsonpData.result.records && jsonpData.result.records.length > 0) {
-          const exact = jsonpData.result.records.find(r => String(r.mispar_rechev || "").replace(/\D/g, "") === strVal);
+        const data = await queryCkanJson(url);
+        if (data && data.result && data.result.records && data.result.records.length > 0) {
+          const exact = data.result.records.find(r => String(r.mispar_rechev || "").replace(/\D/g, "") === strVal);
           if (exact) return exact;
         }
       }
@@ -790,7 +824,7 @@
 
         if (!foundRecord) {
           plateStatus.className = "status-bar text-err";
-          plateStatus.textContent = `מספר רישוי ${plateInput.value} לא נמצא במאגרים הפתוחים של משרד התחבורה (ייתכן שהרכב הורד מהכביש מזמן או שאינו במאגר הציבורי).`;
+          plateStatus.textContent = `מספר רישוי ${plateInput.value} לא נמצא במאגרים הפתוחים של משרד התחבורה.`;
           plateBtn.disabled = false;
           return;
         }
@@ -801,7 +835,7 @@
         const rawVin = (foundRecord.misgeret || foundRecord.shilda || "").toString().trim().toUpperCase();
         if (rawVin.length === 17) {
           plateStatus.className = "status-bar text-ok";
-          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! מריץ ניתוח מלא...`;
+          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! שולף נתוני מסירות שנתיות ומפענח...`;
           vinInput.value = rawVin;
           vinInput.dispatchEvent(new Event("input"));
           const govYear = foundRecord.shnat_yitzur ? Number(foundRecord.shnat_yitzur) : null;
@@ -839,7 +873,7 @@
         { label: "תוקף רישוי (טסט)", val: rec.tokef_dt },
         { label: "צבע רכב", val: rec.tzeva_rechev },
         { label: "בעלות", val: rec.baalut },
-        { label: "תאריך ביטול / הורדה (אם רלוונטי)", val: rec.bitul_dt }
+        { label: "תאריך ביטול / הורדה", val: rec.bitul_dt }
       ];
 
       govGrid.innerHTML = fields
@@ -941,6 +975,87 @@
       return notes.length > 0 ? notes.join(" | ") : "פענוח תקן ISO 3779 כללי (ראה הצלבת NHTSA בהמשך)";
     }
 
+    // Fetches real registration counts from data.gov.il for the full previous model year & current model year
+    async function calibrateFromGovDeliveries(wmiInfo, modelYear) {
+      const badge = document.getElementById("liveVolBadge");
+      badge.textContent = "שולף מסירות ממאגר משרד התחבורה...";
+
+      const prevYear = modelYear - 1;
+      let makePrevCount = null;
+      let makeCurrCount = null;
+      let modelPrevCount = null;
+      let makeLabel = "";
+      let modelLabel = "";
+
+      try {
+        if (currentGovRecord && currentGovRecord.tozeret_cd) {
+          makeLabel = currentGovRecord.tozeret_nm || `קוד יצרן ${currentGovRecord.tozeret_cd}`;
+          makePrevCount = await fetchGovAnnualVolume({
+            tozeret_cd: currentGovRecord.tozeret_cd,
+            shnat_yitzur: prevYear
+          });
+          makeCurrCount = await fetchGovAnnualVolume({
+            tozeret_cd: currentGovRecord.tozeret_cd,
+            shnat_yitzur: modelYear
+          });
+
+          if (currentGovRecord.degem_cd) {
+            modelLabel = currentGovRecord.kinuy_mishari || currentGovRecord.degem_nm || `דגם ${currentGovRecord.degem_cd}`;
+            modelPrevCount = await fetchGovAnnualVolume({
+              tozeret_cd: currentGovRecord.tozeret_cd,
+              degem_cd: currentGovRecord.degem_cd,
+              shnat_yitzur: prevYear
+            });
+          }
+        } else if (wmiInfo && wmiInfo.govMakeHint) {
+          makeLabel = wmiInfo.govMakeHint;
+          makePrevCount = await fetchGovAnnualVolume({ shnat_yitzur: prevYear }, wmiInfo.govMakeHint);
+          makeCurrCount = await fetchGovAnnualVolume({ shnat_yitzur: modelYear }, wmiInfo.govMakeHint);
+        }
+      } catch (e) {}
+
+      liveDeliveryStats = {
+        prevYear,
+        modelYear,
+        makeLabel,
+        modelLabel,
+        makePrevCount,
+        makeCurrCount,
+        modelPrevCount
+      };
+
+      const sourceSel = document.getElementById("volSourceSelect");
+      if (makePrevCount && makePrevCount > 0) {
+        sourceSel.value = "live_make_prev";
+        document.getElementById("calibVolume").value = makePrevCount;
+        badge.textContent = `מאגר חי (${prevYear}): ${makePrevCount.toLocaleString()} מסירות ${makeLabel}`;
+      } else if (makeCurrCount && makeCurrCount > 0) {
+        sourceSel.value = "live_make_curr";
+        document.getElementById("calibVolume").value = makeCurrCount;
+        badge.textContent = `מאגר חי (${modelYear}): ${makeCurrCount.toLocaleString()} מסירות ${makeLabel}`;
+      } else {
+        sourceSel.value = "factory_preset";
+        badge.textContent = "הערכת מפעל גלובלית (ללא נתון מאגר)";
+      }
+    }
+
+    function onVolSourceChange() {
+      if (!liveDeliveryStats) return;
+      const val = document.getElementById("volSourceSelect").value;
+      const volInput = document.getElementById("calibVolume");
+
+      if (val === "live_make_prev" && liveDeliveryStats.makePrevCount > 0) {
+        volInput.value = liveDeliveryStats.makePrevCount;
+      } else if (val === "live_make_curr" && liveDeliveryStats.makeCurrCount > 0) {
+        volInput.value = liveDeliveryStats.makeCurrCount;
+      } else if (val === "live_model_prev" && liveDeliveryStats.modelPrevCount > 0) {
+        volInput.value = liveDeliveryStats.modelPrevCount;
+      } else if (currentAnalysis) {
+        applyFactoryCalibrationPreset(currentAnalysis.wmi, currentAnalysis.vin[10]);
+      }
+      recalcProd();
+    }
+
     async function analyzeVin(rawVin, anchorYear = null) {
       const vin = (rawVin || "").trim().toUpperCase();
       if (vin.length !== 17 || /[^A-HJ-NPR-Z0-9]/.test(vin)) {
@@ -970,9 +1085,13 @@
       renderVinMap(vin);
       renderCoreSpecs();
       applyFactoryCalibrationPreset(wmi, vin[10]);
-      recalcProd();
 
       document.getElementById("resultsSection").classList.remove("hidden");
+
+      const modelYear = yearInfo.year || new Date().getFullYear();
+      await calibrateFromGovDeliveries(wmiInfo, modelYear);
+      recalcProd();
+
       await fetchNhtsaData(vin, anchorYear);
     }
 
@@ -1094,22 +1213,23 @@
       }
     }
 
+    // Calculates estimated production month & week using Serial Number modulo Annual Volume from data.gov.il
     function recalcProd() {
       if (!currentAnalysis) return;
       const a = currentAnalysis;
       const modelYear = a.yearInfo.year || new Date().getFullYear();
-      const annualVol = Math.max(100, Number(document.getElementById("calibVolume").value) || 60000);
+      const annualVol = Math.max(1, Number(document.getElementById("calibVolume").value) || 60000);
       const startMonth = Number(document.getElementById("calibStartMonth").value) || 8;
       const refSerial = Number(document.getElementById("refSerial").value);
       const refDateStr = (document.getElementById("refDate").value || "").trim();
+      const volSource = document.getElementById("volSourceSelect").value;
 
-      let ratio = Math.min(0.99, Math.max(0.01, (a.serialNum % annualVol) / annualVol));
-      if (a.serialNum <= annualVol && a.serialNum > 0) {
-        ratio = Math.min(0.99, a.serialNum / annualVol);
-      }
+      // Relative position within annual volume (handles series prefixes via modulo when serial > annualVol)
+      const effectivePos = a.serialNum <= annualVol ? a.serialNum : (a.serialNum % annualVol);
+      let ratio = Math.min(0.99, Math.max(0.01, effectivePos / annualVol));
 
       let estDate;
-      let methodDesc = "הערכה יחסית לפי קצב ייצור שנתי במפעל";
+      let methodDesc = "";
 
       const refMatch = refDateStr.match(/^(0?[1-9]|1[0-2])\/(19\d{2}|20\d{2})$/);
       if (refSerial > 0 && refMatch) {
@@ -1122,11 +1242,35 @@
         const startYear = startMonth === 1 ? modelYear : modelYear - 1;
         const cycleStart = new Date(startYear, startMonth - 1, 1);
         ratio = Math.min(0.99, Math.max(0.01, (estDate - cycleStart) / (365.25 * 24 * 3600 * 1000)));
-        methodDesc = `אינטרפולציה מכוילת לפי רכב ייחוס (${refSerial} -> ${refDateStr})`;
+        methodDesc = `אינטרפולציה מכוילת מרכב ייחוס (#${refSerial.toLocaleString()} -> ${refDateStr}) על בסיס קצב ${annualVol.toLocaleString()} יחידות/שנה`;
       } else {
         const startYear = startMonth === 1 ? modelYear : modelYear - 1;
         const cycleStart = new Date(startYear, startMonth - 1, 1);
         estDate = new Date(cycleStart.getTime() + ratio * 365.25 * 24 * 3600 * 1000);
+
+        if (volSource.startsWith("live_") && liveDeliveryStats) {
+          const yrUsed = volSource === "live_make_curr" ? liveDeliveryStats.modelYear : liveDeliveryStats.prevYear;
+          const scopeText = volSource === "live_model_prev"
+            ? `דגם ${liveDeliveryStats.modelLabel}`
+            : `יצרן ${liveDeliveryStats.makeLabel}`;
+          methodDesc = `יחס סידורי (${effectivePos.toLocaleString()} מתוך ${annualVol.toLocaleString()} מסירות ${scopeText} בישראל בשנת ${yrUsed})`;
+        } else {
+          methodDesc = `הערכה יחסית לפי נפח ייצור מפעלי (${effectivePos.toLocaleString()} מתוך ${annualVol.toLocaleString()})`;
+        }
+      }
+
+      // Cross-check against Israeli first registration date if available (production cannot be after registration)
+      let regGuardNote = "";
+      if (currentGovRecord && currentGovRecord.moed_aliya_lakvish) {
+        const parts = String(currentGovRecord.moed_aliya_lakvish).split("-");
+        if (parts.length >= 2) {
+          const regYear = Number(parts[0]);
+          const regMonth = Number(parts[1]);
+          const regDate = new Date(regYear, regMonth - 1, 1);
+          if (estDate > regDate) {
+            regGuardNote = ` (הערה: מועד העלייה לכביש בישראל הוא ${regMonth}/${regYear}, ולכן הייצור בפועל קדם למועד זה ב-1–3 חודשים).`;
+          }
+        }
       }
 
       const isoWeek = getISOWeek(estDate);
@@ -1137,16 +1281,24 @@
       const pct = Math.round(ratio * 100);
 
       document.getElementById("timelineFill").style.width = `${pct}%`;
-      document.getElementById("prodNote").textContent = `שיטת חישוב: ${methodDesc}. מיקום במחזור השנתי: ${pct}% מתוך ${annualVol.toLocaleString()} יחידות.`;
+      document.getElementById("prodNote").textContent = `שיטת חישוב: ${methodDesc}.${regGuardNote}`;
+
+      let breakdownText = `${annualVol.toLocaleString()} יחידות`;
+      if (liveDeliveryStats && liveDeliveryStats.makePrevCount) {
+        breakdownText = `${liveDeliveryStats.makePrevCount.toLocaleString()} (${liveDeliveryStats.prevYear})`;
+        if (liveDeliveryStats.makeCurrCount) {
+          breakdownText += ` | ${liveDeliveryStats.makeCurrCount.toLocaleString()} (${liveDeliveryStats.modelYear})`;
+        }
+      }
 
       document.getElementById("prodSummary").innerHTML = `
         <div class="kv-item"><div class="kv-label">חודש ושנה משוערים</div><div class="kv-val">${monthLabel}</div></div>
         <div class="kv-item"><div class="kv-label">טווח שבועות ייצור (ISO)</div><div class="kv-val">שבוע ${weekLow}–${weekHigh} (מרכז: ${isoWeek})</div></div>
-        <div class="kv-item"><div class="kv-label">מספר סידורי מנותח</div><div class="kv-val">#${a.serialNum.toLocaleString()}</div></div>
-        <div class="kv-item"><div class="kv-label">מיקום במחזור הייצור</div><div class="kv-val">${pct}% מתחילת שנת הדגם</div></div>
+        <div class="kv-item"><div class="kv-label">מסירות יצרן במאגר (ישראל)</div><div class="kv-val">${breakdownText}</div></div>
+        <div class="kv-item"><div class="kv-label">מיקום יחסי במחזור (סידורי #${a.serialNum.toLocaleString()})</div><div class="kv-val">${pct}% (שאריית מחזור: ${effectivePos.toLocaleString()})</div></div>
       `;
 
-      currentAnalysis.prodEstimate = { monthLabel, weekLow, weekHigh, isoWeek, pct };
+      currentAnalysis.prodEstimate = { monthLabel, weekLow, weekHigh, isoWeek, pct, annualVol, methodDesc };
     }
 
     function getISOWeek(date) {
@@ -1224,9 +1376,10 @@
 
       if (a.prodEstimate) {
         lines.push(
-          "[2] הערכת תקופת ייצור:",
+          "[2] הערכת תקופת ייצור (מבוססת מסירות שנתיות):",
           `• חודש ושנה משוערים: ${a.prodEstimate.monthLabel}`,
           `• טווח שבועות ייצור (ISO): שבוע ${a.prodEstimate.weekLow}–${a.prodEstimate.weekHigh}`,
+          `• שיטת חישוב: ${a.prodEstimate.methodDesc}`,
           ""
         );
       }
