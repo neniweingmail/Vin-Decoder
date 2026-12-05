@@ -411,16 +411,6 @@
       gap: 10px;
       margin-top: 14px;
     }
-
-    .notice-box {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 18px;
-      font-size: 0.86rem;
-      color: #fde68a;
-    }
   </style>
 </head>
 <body>
@@ -428,14 +418,10 @@
     <header>
       <div>
         <h1>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</h1>
-        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, פענוח יצרן, הערכת שבוע ייצור והצלבת NHTSA</p>
+        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה (7 ו-8 ספרות), פענוח יצרן, הערכת שבוע ייצור והצלבת NHTSA</p>
       </div>
-      <span class="badge">v2 — JSONP + CORS Bypass</span>
+      <span class="badge">v3 — Multi-Query 7/8 Digits</span>
     </header>
-
-    <div id="webviewWarning" class="notice-box hidden">
-      <strong>שימו לב (תצוגה פנימית של WhatsApp / Files):</strong> נראה שהקובץ נפתח בתוך תצוגה מקדימה פנימית שחוסמת גישה לאינטרנט. כדי ששליפת נתוני משרד התחבורה תעבוד, לחץ על כפתור <strong>השיתוף (Share)</strong> ופתח את הקובץ בדפדפן <strong>Chrome / Safari</strong> (או במחשב).
-    </div>
 
     <div class="grid-2">
       <!-- Israeli License Plate Lookup -->
@@ -456,8 +442,9 @@
         <div class="examples-row">
           <span class="text-muted" style="font-size:0.78rem; align-self:center;">בדיקה מהירה:</span>
           <button type="button" class="btn btn-secondary" onclick="runPlateExample('87608803')">876-08-803</button>
+          <button type="button" class="btn btn-secondary" onclick="runPlateExample('2249284')">22-492-84</button>
         </div>
-        <div id="plateStatus" class="status-bar text-muted">מאתר שלדה ממאגרי רכב פעיל, כבד, דו-גלגלי, מבוטל וייבוא אישי.</div>
+        <div id="plateStatus" class="status-bar text-muted">מאתר שלדה ממאגרי רכב פעיל, מבוטל/לא פעיל, כבד, דו-גלגלי וייבוא אישי.</div>
       </div>
 
       <!-- Direct VIN Input -->
@@ -486,7 +473,7 @@
     <div id="govCard" class="card hidden">
       <div class="card-title">
         <span>נתוני רישוי רשמיים — משרד התחבורה (ישראל)</span>
-        <span id="govDbBadge" class="badge">מאגר רכב פעיל</span>
+        <span id="govDbBadge" class="badge">מאגר רכב</span>
       </div>
       <div id="govGrid" class="kv-grid"></div>
     </div>
@@ -585,21 +572,11 @@
     let currentAnalysis = null;
     let currentNhtsa = null;
 
-    // Detect iOS QuickLook / restricted WebView
-    (function checkEnv() {
-      const ua = navigator.userAgent || "";
-      const isIOS = /iPad|iPhone|iPod/.test(ua);
-      const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-      if (window.location.protocol === "file:" && isIOS && !isSafari) {
-        document.getElementById("webviewWarning").classList.remove("hidden");
-      }
-    })();
-
     const GOV_RESOURCES = [
       { id: "053cea08-09bc-40ec-8f7a-156f0677aff3", name: "מאגר רכב פרטי ומסחרי פעיל" },
+      { id: "851ecab1-0622-4dbe-a6c7-f950cf82abf9", name: "מאגר רכבים לא פעילים / מבוטלים" },
       { id: "cd3acc5c-03c3-4c89-9c54-d40f93c0d790", name: "מאגר רכב כבד (מעל 3.5 טון)" },
       { id: "bf9df4e2-d90d-4c0a-a400-19e15af8e95f", name: "מאגר רכב דו-גלגלי" },
-      { id: "851ecab1-0622-4dbe-a6c7-f950cf82abf9", name: "מאגר רכבים לא פעילים / מבוטלים" },
       { id: "03adc637-b6fe-402b-9937-7c3d3afc9140", name: "מאגר ייבוא אישי" }
     ];
 
@@ -711,7 +688,6 @@
       analyzeVin(vin);
     }
 
-    // JSONP helper to bypass file:// CORS restrictions on CKAN / data.gov.il
     function fetchJsonp(url, timeoutMs = 8000) {
       return new Promise((resolve) => {
         const cbName = "cb_gov_" + Math.random().toString(36).slice(2);
@@ -754,38 +730,35 @@
       });
     }
 
+    // Multi-strategy lookup supporting both numeric and string fields in data.gov.il (essential for 7-digit plates)
     async function fetchGovResource(resourceId, plateDigits) {
-      const filters = encodeURIComponent(JSON.stringify({ mispar_rechev: Number(plateDigits) }));
-      const baseUrl = `https://data.gov.il/api/3/action/datastore_search?resource_id=${resourceId}&filters=${filters}`;
+      const numVal = Number(plateDigits);
+      const strVal = String(plateDigits);
 
-      // 1. Try standard fetch
-      try {
-        const res = await fetch(baseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.success && data.result && data.result.records && data.result.records.length > 0) {
-            return data.result.records[0];
+      const queryUrls = [
+        `https://data.gov.il/api/3/action/datastore_search?resource_id=${resourceId}&filters=${encodeURIComponent(JSON.stringify({ mispar_rechev: numVal }))}`,
+        `https://data.gov.il/api/3/action/datastore_search?resource_id=${resourceId}&filters=${encodeURIComponent(JSON.stringify({ mispar_rechev: strVal }))}`,
+        `https://data.gov.il/api/3/action/datastore_search?resource_id=${resourceId}&q=${encodeURIComponent(strVal)}`
+      ];
+
+      for (const url of queryUrls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success && data.result && data.result.records && data.result.records.length > 0) {
+              const exact = data.result.records.find(r => String(r.mispar_rechev || "").replace(/\D/g, "") === strVal);
+              if (exact) return exact;
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
 
-      // 2. Try JSONP (works from file:// in browsers where fetch is CORS-blocked)
-      const jsonpData = await fetchJsonp(baseUrl);
-      if (jsonpData && jsonpData.success && jsonpData.result && jsonpData.result.records && jsonpData.result.records.length > 0) {
-        return jsonpData.result.records[0];
+        const jsonpData = await fetchJsonp(url);
+        if (jsonpData && jsonpData.success && jsonpData.result && jsonpData.result.records && jsonpData.result.records.length > 0) {
+          const exact = jsonpData.result.records.find(r => String(r.mispar_rechev || "").replace(/\D/g, "") === strVal);
+          if (exact) return exact;
+        }
       }
-
-      // 3. Try CORS proxy fallback
-      try {
-        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(baseUrl)}`;
-        const res2 = await fetch(proxyUrl);
-        if (res2.ok) {
-          const data2 = await res2.json();
-          if (data2 && data2.success && data2.result && data2.result.records && data2.result.records.length > 0) {
-            return data2.result.records[0];
-          }
-        }
-      } catch (e2) {}
 
       return null;
     }
@@ -800,7 +773,7 @@
 
       plateBtn.disabled = true;
       plateStatus.className = "status-bar text-warn";
-      plateStatus.textContent = "סורק מאגרי משרד התחבורה (data.gov.il)...";
+      plateStatus.textContent = "סורק מאגרי משרד התחבורה (פעיל, מבוטל, כבד, דו-גלגלי וייבוא אישי)...";
 
       try {
         let foundRecord = null;
@@ -817,7 +790,7 @@
 
         if (!foundRecord) {
           plateStatus.className = "status-bar text-err";
-          plateStatus.innerHTML = `לא התקבלה תשובה עבור ${plateInput.value}. אם פתחת מתוך WhatsApp/Files באייפון, יש לפתוח את הקובץ בדפדפן <strong>Chrome</strong> או <strong>Safari</strong> כדי לאפשר גישה לרשת.`;
+          plateStatus.textContent = `מספר רישוי ${plateInput.value} לא נמצא במאגרים הפתוחים של משרד התחבורה (ייתכן שהרכב הורד מהכביש מזמן או שאינו במאגר הציבורי).`;
           plateBtn.disabled = false;
           return;
         }
@@ -835,11 +808,11 @@
           await analyzeVin(rawVin, govYear);
         } else {
           plateStatus.className = "status-bar text-warn";
-          plateStatus.textContent = `הרכב נמצא (${foundRecord.tozeret_nm || ""}), אך מספר השלדה במאגר חלקי/חסר: "${rawVin || "ריק"}".`;
+          plateStatus.textContent = `הרכב נמצא (${foundRecord.tozeret_nm || ""}), אך מספר השלדה במאגר הממשלתי חלקי או חסר: "${rawVin || "ריק"}".`;
         }
       } catch (err) {
         plateStatus.className = "status-bar text-err";
-        plateStatus.textContent = "שגיאת תקשורת מול שרת משרד התחבורה. פתח בדפדפן חיצוני ובדוק חיבור אינטרנט.";
+        plateStatus.textContent = "שגיאת תקשורת מול שרת משרד התחבורה. בדוק חיבור אינטרנט.";
       } finally {
         plateBtn.disabled = false;
       }
@@ -865,7 +838,8 @@
         { label: "עלייה לכביש", val: rec.moed_aliya_lakvish },
         { label: "תוקף רישוי (טסט)", val: rec.tokef_dt },
         { label: "צבע רכב", val: rec.tzeva_rechev },
-        { label: "בעלות", val: rec.baalut }
+        { label: "בעלות", val: rec.baalut },
+        { label: "תאריך ביטול / הורדה (אם רלוונטי)", val: rec.bitul_dt }
       ];
 
       govGrid.innerHTML = fields
@@ -1224,7 +1198,7 @@
           : `<div class="text-muted">דגם זה אינו רשום במפרט השוק האמריקאי של NHTSA.</div>`;
       } catch (e) {
         badge.textContent = "לא זמין אופליין";
-        grid.innerHTML = `<div class="text-muted">לא ניתן להתחבר ל-NHTSA (ייתכן שאין חיבור אינטרנט או תצוגה פנימית חסומה). הניתוח המקומי הושלם בהצלחה.</div>`;
+        grid.innerHTML = `<div class="text-muted">לא ניתן להתחבר ל-NHTSA. הניתוח המקומי הושלם בהצלחה.</div>`;
       }
     }
 
