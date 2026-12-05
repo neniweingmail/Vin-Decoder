@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --il-blue: #0038b8;
+      --il-yellow: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      direction: rtl;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .plate-wrapper {
+      display: flex;
+      align-items: stretch;
+      background: var(--il-yellow);
+      border: 2px solid #000000;
+      border-radius: 8px;
+      overflow: hidden;
+      height: 48px;
+      margin-bottom: 12px;
+    }
+
+    .plate-il {
+      background: var(--il-blue);
+      color: #ffffff;
+      width: 38px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .plate-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #000000;
+      font-size: 1.35rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 2px;
+      outline: none;
+      font-family: monospace;
+      direction: ltr;
+    }
+
+    .vin-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"].vin-box,
+    input[type="number"].calib-box,
+    select.calib-box {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 1.05rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"].vin-box {
+      font-family: monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      direction: ltr;
+      text-align: center;
+      font-weight: 700;
+      height: 48px;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      width: 100%;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-il {
+      background: var(--il-blue);
+      color: #ffffff;
+      width: 100%;
+    }
+
+    .btn-il:hover:not(:disabled) {
+      background: #002a8a;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      font-size: 0.8rem;
+      padding: 6px 10px;
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #064e3b;
+    }
+
+    .btn-accent:hover {
+      background: #34d399;
+    }
+
+    .examples-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .status-bar {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      min-height: 20px;
+    }
+
+    .text-ok { color: #34d399; }
+    .text-warn { color: #fbbf24; }
+    .text-err { color: #f87171; }
+    .text-muted { color: var(--text-muted); }
+
+    .vin-map {
+      display: grid;
+      grid-template-columns: repeat(17, minmax(36px, 1fr));
+      gap: 4px;
+      direction: ltr;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .vin-cell {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 2px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .vin-cell:hover, .vin-cell.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.16);
+      transform: translateY(-2px);
+    }
+
+    .vin-cell .pos {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .vin-cell .char {
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: block;
+      margin: 2px 0;
+    }
+
+    .vin-cell .grp {
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    .grp-wmi { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+    .grp-vds { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
+    .grp-chk { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
+    .grp-yr  { background: rgba(236, 72, 153, 0.25); color: #f9a8d4; }
+    .grp-plt { background: rgba(139, 92, 246, 0.25); color: #c4b5fd; }
+    .grp-ser { background: rgba(148, 163, 184, 0.25); color: #cbd5e1; }
+
+    .char-detail-box {
+      margin-top: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .kv-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kv-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .kv-val {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .timeline-track {
+      height: 16px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0 6px;
+      position: relative;
+      direction: ltr;
+    }
+
+    .timeline-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .timeline-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      direction: ltr;
+    }
+
+    .calib-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: none;
+    }
+
+    .calib-panel.open {
+      display: block;
+    }
+
+    .calib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .notice-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.86rem;
+      color: #fde68a;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</h1>
+        <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, פענוח יצרן, הערכת שבוע ייצור והצלבת NHTSA</p>
+      </div>
+      <span class="badge">v2 — JSONP + CORS Bypass</span>
+    </header>
+
+    <div id="webviewWarning" class="notice-box hidden">
+      <strong>שימו לב (תצוגה פנימית של WhatsApp / Files):</strong> נראה שהקובץ נפתח בתוך תצוגה מקדימה פנימית שחוסמת גישה לאינטרנט. כדי ששליפת נתוני משרד התחבורה תעבוד, לחץ על כפתור <strong>השיתוף (Share)</strong> ופתח את הקובץ בדפדפן <strong>Chrome / Safari</strong> (או במחשב).
+    </div>
+
+    <div class="grid-2">
+      <!-- Israeli License Plate Lookup -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-title">
+          <span>1. איתור לפי מספר רישוי (ישראל)</span>
+          <span class="badge">data.gov.il</span>
+        </div>
+        <label for="plateInput">הזן מספר רישוי (7 או 8 ספרות):</label>
+        <div class="plate-wrapper">
+          <div class="plate-il">
+            <span>IL</span>
+            <span>ישראל</span>
+          </div>
+          <input id="plateInput" class="plate-input" type="text" inputmode="numeric" maxlength="10" placeholder="876-08-803" />
+        </div>
+        <button id="plateBtn" class="btn btn-il" type="button">אתר מספר שלדה ופענח</button>
+        <div class="examples-row">
+          <span class="text-muted" style="font-size:0.78rem; align-self:center;">בדיקה מהירה:</span>
+          <button type="button" class="btn btn-secondary" onclick="runPlateExample('87608803')">876-08-803</button>
+        </div>
+        <div id="plateStatus" class="status-bar text-muted">מאתר שלדה ממאגרי רכב פעיל, כבד, דו-גלגלי, מבוטל וייבוא אישי.</div>
+      </div>
+
+      <!-- Direct VIN Input -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-title">
+          <span>2. הזנה ישירה של מספר שלדה (17 תווים)</span>
+          <span id="vinCounter" class="badge">0 / 17</span>
+        </div>
+        <label for="vinInput">מספר שלדה (VIN):</label>
+        <div class="vin-input-row">
+          <input id="vinInput" class="vin-box" type="text" maxlength="17" placeholder="JF1ZDBS17T9701587" />
+        </div>
+        <button id="vinBtn" class="btn btn-primary" type="button">פענח מספר שלדה</button>
+        <div class="examples-row">
+          <span class="text-muted" style="font-size:0.78rem; align-self:center;">דוגמאות:</span>
+          <button type="button" class="btn btn-secondary" onclick="runVinExample('JF1ZDBS17T9701587')">Subaru BRZ 2026</button>
+          <button type="button" class="btn btn-secondary" onclick="runVinExample('ZFA3120000J482468')">Fiat 500</button>
+          <button type="button" class="btn btn-secondary" onclick="runVinExample('LSJWH4092PN123456')">MG4 EV</button>
+          <button type="button" class="btn btn-secondary" onclick="runVinExample('5YJ3E1EA8PF456789')">Tesla Model 3</button>
+        </div>
+        <div id="vinStatus" class="status-bar text-muted">ללא אותיות I, O, Q לפי תקן ISO 3779.</div>
+      </div>
+    </div>
+
+    <!-- Israeli Gov Data Card -->
+    <div id="govCard" class="card hidden">
+      <div class="card-title">
+        <span>נתוני רישוי רשמיים — משרד התחבורה (ישראל)</span>
+        <span id="govDbBadge" class="badge">מאגר רכב פעיל</span>
+      </div>
+      <div id="govGrid" class="kv-grid"></div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="hidden">
+      <!-- 17 Char Map -->
+      <div class="card">
+        <div class="card-title">
+          <span>מפת מבנה השלדה (תווים 1–17)</span>
+          <span id="checkDigitBadge" class="badge">ספרת ביקורת</span>
+        </div>
+        <div id="vinMap" class="vin-map"></div>
+        <div id="charDetailBox" class="char-detail-box">לחץ על כל תו במפה למעלה כדי לראות את תפקידו בתקן ISO 3779.</div>
+      </div>
+
+      <!-- Core Decoded Specs -->
+      <div class="card">
+        <div class="card-title">
+          <span>ניתוח הנדסי ומפרט יצרן (ISO 3779 + OEM)</span>
+          <span id="wmiRegionBadge" class="badge">אזור ייצור</span>
+        </div>
+        <div id="coreGrid" class="kv-grid"></div>
+      </div>
+
+      <!-- Production Week Estimator -->
+      <div class="card">
+        <div class="card-title">
+          <span>הערכת שבוע וחודש ייצור (מבוסס מספר סידורי VIS)</span>
+          <button type="button" class="btn btn-secondary" onclick="toggleCalib()">הגדרות כיול מתקדם</button>
+        </div>
+        <div id="prodSummary" class="kv-grid"></div>
+        <div class="timeline-track">
+          <div id="timelineFill" class="timeline-fill" style="width: 50%;"></div>
+        </div>
+        <div class="timeline-labels">
+          <span id="tlStart">תחילת שנת דגם (שבוע 1)</span>
+          <span id="tlMid">אמצע מחזור (שבוע 26)</span>
+          <span id="tlEnd">סוף מחזור (שבוע 52)</span>
+        </div>
+        <p id="prodNote" class="text-muted" style="font-size:0.82rem; margin-top:8px;"></p>
+
+        <div id="calibPanel" class="calib-panel">
+          <strong style="font-size:0.88rem; color:#e2e8f0;">כיול ידני / אינטרפולציה מרכב ייחוס (B-Pillar):</strong>
+          <div class="calib-grid">
+            <div>
+              <label for="calibVolume">היקף ייצור שנתי משוער במפעל:</label>
+              <input id="calibVolume" class="calib-box" type="number" min="100" max="2000000" value="60000" onchange="recalcProd()" />
+            </div>
+            <div>
+              <label for="calibStartMonth">חודש תחילת שנת הדגם:</label>
+              <select id="calibStartMonth" class="calib-box" onchange="recalcProd()">
+                <option value="7">יולי (שנה קודמת)</option>
+                <option value="8" selected>אוגוסט (שנה קודמת)</option>
+                <option value="9">ספטמבר (שנה קודמת)</option>
+                <option value="10">אוקטובר (שנה קודמת)</option>
+                <option value="1">ינואר (אותה שנה)</option>
+              </select>
+            </div>
+            <div>
+              <label for="refSerial">מספר סידורי של רכב ייחוס (אופציונלי):</label>
+              <input id="refSerial" class="calib-box" type="number" placeholder="למשל 120000" onchange="recalcProd()" />
+            </div>
+            <div>
+              <label for="refDate">תאריך ייצור רכב ייחוס (MM/YYYY):</label>
+              <input id="refDate" class="calib-box" type="text" placeholder="03/2023" onchange="recalcProd()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NHTSA Enrichment -->
+      <div class="card">
+        <div class="card-title">
+          <span>הצלבת מאגר NHTSA vPIC הבינלאומי</span>
+          <span id="nhtsaStatusBadge" class="badge">ממתין</span>
+        </div>
+        <div id="nhtsaGrid" class="kv-grid"></div>
+      </div>
+
+      <!-- Export Actions -->
+      <div class="card">
+        <div class="card-title"><span>ייצוא ושיתוף דו"ח מפרט</span></div>
+        <div class="actions-bar">
+          <button type="button" class="btn btn-accent" onclick="downloadReport()">הורד דו"ח מלא (.txt)</button>
+          <button type="button" class="btn btn-secondary" onclick="copyReport()">העתק דו"ח ללוח</button>
+        </div>
+        <div id="exportStatus" class="status-bar text-muted"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentVin = "";
+    let currentGovRecord = null;
+    let currentAnalysis = null;
+    let currentNhtsa = null;
+
+    // Detect iOS QuickLook / restricted WebView
+    (function checkEnv() {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPad|iPhone|iPod/.test(ua);
+      const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+      if (window.location.protocol === "file:" && isIOS && !isSafari) {
+        document.getElementById("webviewWarning").classList.remove("hidden");
+      }
+    })();
+
+    const GOV_RESOURCES = [
+      { id: "053cea08-09bc-40ec-8f7a-156f0677aff3", name: "מאגר רכב פרטי ומסחרי פעיל" },
+      { id: "cd3acc5c-03c3-4c89-9c54-d40f93c0d790", name: "מאגר רכב כבד (מעל 3.5 טון)" },
+      { id: "bf9df4e2-d90d-4c0a-a400-19e15af8e95f", name: "מאגר רכב דו-גלגלי" },
+      { id: "851ecab1-0622-4dbe-a6c7-f950cf82abf9", name: "מאגר רכבים לא פעילים / מבוטלים" },
+      { id: "03adc637-b6fe-402b-9937-7c3d3afc9140", name: "מאגר ייבוא אישי" }
+    ];
+
+    const WMI_MAP = {
+      "JF1": { make: "Subaru (סובארו)", country: "יפן (Fuji Heavy Industries)", region: "אסיה" },
+      "JF2": { make: "Subaru SUV/MPV (סובארו)", country: "יפן", region: "אסיה" },
+      "4S3": { make: "Subaru (סובארו ארה\"ב)", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
+      "4S4": { make: "Subaru SUV (סובארו ארה\"ב)", country: "ארה\"ב (אינדיאנה)", region: "צפון אמריקה" },
+      "ZFA": { make: "Fiat (פיאט)", country: "איטליה / פולין", region: "אירופה" },
+      "ZFF": { make: "Ferrari (פרארי)", country: "איטליה", region: "אירופה" },
+      "ZAR": { make: "Alfa Romeo (אלפא רומיאו)", country: "איטליה", region: "אירופה" },
+      "LSJ": { make: "MG / SAIC Motor", country: "סין", region: "אסיה" },
+      "LSV": { make: "SAIC Volkswagen", country: "סין", region: "אסיה" },
+      "5YJ": { make: "Tesla (טסלה)", country: "ארה\"ב (קליפורניה/טקסס)", region: "צפון אמריקה" },
+      "LRW": { make: "Tesla China (טסלה שנגחאי)", country: "סין", region: "אסיה" },
+      "XP7": { make: "Tesla Berlin (טסלה גרמניה)", country: "גרמניה", region: "אירופה" },
+      "WVW": { make: "Volkswagen (פולקסווגן)", country: "גרמניה", region: "אירופה" },
+      "WAU": { make: "Audi (אאודי)", country: "גרמניה", region: "אירופה" },
+      "WBA": { make: "BMW (ב.מ.וו)", country: "גרמניה", region: "אירופה" },
+      "WDB": { make: "Mercedes-Benz (מרצדס)", country: "גרמניה", region: "אירופה" },
+      "W1K": { make: "Mercedes-Benz (מרצדס)", country: "גרמניה", region: "אירופה" },
+      "JTD": { make: "Toyota (טויוטה)", country: "יפן", region: "אסיה" },
+      "JHM": { make: "Honda (הונדה)", country: "יפן", region: "אסיה" },
+      "JMZ": { make: "Mazda (מאזדה)", country: "יפן", region: "אסיה" },
+      "KMH": { make: "Hyundai (יונדאי)", country: "דרום קוריאה", region: "אסיה" },
+      "KNA": { make: "Kia (קיה)", country: "דרום קוריאה", region: "אסיה" },
+      "VF1": { make: "Renault (רנו)", country: "צרפת", region: "אירופה" },
+      "VF3": { make: "Peugeot (פיג'ו)", country: "צרפת", region: "אירופה" },
+      "VF7": { make: "Citroën (סיטרואן)", country: "צרפת", region: "אירופה" },
+      "YV1": { make: "Volvo (וולוו)", country: "שוודיה", region: "אירופה" }
+    };
+
+    const YEAR_CODES = [
+      "A","B","C","D","E","F","G","H","J","K","L","M","N","P","R","S","T","V","W","X","Y",
+      "1","2","3","4","5","6","7","8","9"
+    ];
+
+    const TRANSLIT = {
+      A:1, B:2, C:3, D:4, E:5, F:6, G:7, H:8,
+      J:1, K:2, L:3, M:4, N:5, P:7, R:9,
+      S:2, T:3, U:4, V:5, W:6, X:7, Y:8, Z:9,
+      0:0, 1:1, 2:2, 3:3, 4:4, 5:5, 6:6, 7:7, 8:8, 9:9
+    };
+    const WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+
+    const plateInput = document.getElementById("plateInput");
+    const plateBtn = document.getElementById("plateBtn");
+    const plateStatus = document.getElementById("plateStatus");
+    const vinInput = document.getElementById("vinInput");
+    const vinBtn = document.getElementById("vinBtn");
+    const vinStatus = document.getElementById("vinStatus");
+    const vinCounter = document.getElementById("vinCounter");
+
+    plateInput.addEventListener("input", () => {
+      let digits = plateInput.value.replace(/\D/g, "").slice(0, 8);
+      if (digits.length === 8) {
+        plateInput.value = `${digits.slice(0,3)}-${digits.slice(3,5)}-${digits.slice(5,8)}`;
+      } else if (digits.length === 7) {
+        plateInput.value = `${digits.slice(0,2)}-${digits.slice(2,5)}-${digits.slice(5,7)}`;
+      } else {
+        plateInput.value = digits;
+      }
+    });
+
+    plateInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") lookupIsraeliPlate();
+    });
+
+    plateBtn.addEventListener("click", lookupIsraeliPlate);
+
+    vinInput.addEventListener("input", () => {
+      const cleaned = vinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
+      vinInput.value = cleaned;
+      vinCounter.textContent = `${cleaned.length} / 17`;
+      if (/[IOQ]/.test(cleaned)) {
+        vinStatus.className = "status-bar text-err";
+        vinStatus.textContent = "שגיאה: התווים I, O, Q אסורים בתקן VIN בינלאומי.";
+      } else {
+        vinStatus.className = "status-bar text-muted";
+        vinStatus.textContent = cleaned.length === 17 ? "אורך תקין (17 תווים). לחץ לפענוח." : "הזן 17 תווים.";
+      }
+    });
+
+    vinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        currentGovRecord = null;
+        document.getElementById("govCard").classList.add("hidden");
+        analyzeVin(vinInput.value);
+      }
+    });
+
+    vinBtn.addEventListener("click", () => {
+      currentGovRecord = null;
+      document.getElementById("govCard").classList.add("hidden");
+      analyzeVin(vinInput.value);
+    });
+
+    function runPlateExample(num) {
+      plateInput.value = num;
+      plateInput.dispatchEvent(new Event("input"));
+      lookupIsraeliPlate();
+    }
+
+    function runVinExample(vin) {
+      currentGovRecord = null;
+      document.getElementById("govCard").classList.add("hidden");
+      vinInput.value = vin;
+      vinInput.dispatchEvent(new Event("input"));
+      analyzeVin(vin);
+    }
+
+    // JSONP helper to bypass file:// CORS restrictions on CKAN / data.gov.il
+    function fetchJsonp(url, timeoutMs = 8000) {
+      return new Promise((resolve) => {
+        const cbName = "cb_gov_" + Math.random().toString(36).slice(2);
+        const script = document.createElement("script");
+        let done = false;
+
+        const timer = setTimeout(() => {
+          if (!done) {
+            done = true;
+            cleanup();
+            resolve(null);
+          }
+        }, timeoutMs);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          if (!done) {
+            done = true;
+            cleanup();
+            resolve(data);
+          }
+        };
+
+        script.onerror = () => {
+          if (!done) {
+            done = true;
+            cleanup();
+            resolve(null);
+          }
+        };
+
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${cbName}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchGovResource(resourceId, plateDigits) {
+      const filters = encodeURIComponent(JSON.stringify({ mispar_rechev: Number(plateDigits) }));
+      const baseUrl = `https://data.gov.il/api/3/action/datastore_search?resource_id=${resourceId}&filters=${filters}`;
+
+      // 1. Try standard fetch
+      try {
+        const res = await fetch(baseUrl);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && data.result && data.result.records && data.result.records.length > 0) {
+            return data.result.records[0];
+          }
+        }
+      } catch (e) {}
+
+      // 2. Try JSONP (works from file:// in browsers where fetch is CORS-blocked)
+      const jsonpData = await fetchJsonp(baseUrl);
+      if (jsonpData && jsonpData.success && jsonpData.result && jsonpData.result.records && jsonpData.result.records.length > 0) {
+        return jsonpData.result.records[0];
+      }
+
+      // 3. Try CORS proxy fallback
+      try {
+        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(baseUrl)}`;
+        const res2 = await fetch(proxyUrl);
+        if (res2.ok) {
+          const data2 = await res2.json();
+          if (data2 && data2.success && data2.result && data2.result.records && data2.result.records.length > 0) {
+            return data2.result.records[0];
+          }
+        }
+      } catch (e2) {}
+
+      return null;
+    }
+
+    async function lookupIsraeliPlate() {
+      const digits = plateInput.value.replace(/\D/g, "");
+      if (digits.length < 7 || digits.length > 8) {
+        plateStatus.className = "status-bar text-err";
+        plateStatus.textContent = "יש להזין מספר רישוי ישראלי תקין בן 7 או 8 ספרות.";
+        return;
+      }
+
+      plateBtn.disabled = true;
+      plateStatus.className = "status-bar text-warn";
+      plateStatus.textContent = "סורק מאגרי משרד התחבורה (data.gov.il)...";
+
+      try {
+        let foundRecord = null;
+        let foundDbName = "";
+
+        for (const db of GOV_RESOURCES) {
+          const rec = await fetchGovResource(db.id, digits);
+          if (rec) {
+            foundRecord = rec;
+            foundDbName = db.name;
+            break;
+          }
+        }
+
+        if (!foundRecord) {
+          plateStatus.className = "status-bar text-err";
+          plateStatus.innerHTML = `לא התקבלה תשובה עבור ${plateInput.value}. אם פתחת מתוך WhatsApp/Files באייפון, יש לפתוח את הקובץ בדפדפן <strong>Chrome</strong> או <strong>Safari</strong> כדי לאפשר גישה לרשת.`;
+          plateBtn.disabled = false;
+          return;
+        }
+
+        currentGovRecord = foundRecord;
+        renderGovCard(foundRecord, foundDbName);
+
+        const rawVin = (foundRecord.misgeret || foundRecord.shilda || "").toString().trim().toUpperCase();
+        if (rawVin.length === 17) {
+          plateStatus.className = "status-bar text-ok";
+          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! מריץ ניתוח מלא...`;
+          vinInput.value = rawVin;
+          vinInput.dispatchEvent(new Event("input"));
+          const govYear = foundRecord.shnat_yitzur ? Number(foundRecord.shnat_yitzur) : null;
+          await analyzeVin(rawVin, govYear);
+        } else {
+          plateStatus.className = "status-bar text-warn";
+          plateStatus.textContent = `הרכב נמצא (${foundRecord.tozeret_nm || ""}), אך מספר השלדה במאגר חלקי/חסר: "${rawVin || "ריק"}".`;
+        }
+      } catch (err) {
+        plateStatus.className = "status-bar text-err";
+        plateStatus.textContent = "שגיאת תקשורת מול שרת משרד התחבורה. פתח בדפדפן חיצוני ובדוק חיבור אינטרנט.";
+      } finally {
+        plateBtn.disabled = false;
+      }
+    }
+
+    function renderGovCard(rec, dbName) {
+      const govCard = document.getElementById("govCard");
+      const govGrid = document.getElementById("govGrid");
+      document.getElementById("govDbBadge").textContent = dbName;
+
+      const fields = [
+        { label: "מספר רישוי", val: rec.mispar_rechev },
+        { label: "מספר שלדה (ממשלתי)", val: rec.misgeret || rec.shilda },
+        { label: "תוצר", val: rec.tozeret_nm },
+        { label: "כינוי מסחרי / דגם", val: `${rec.kinuy_mishari || ""} (${rec.degem_nm || ""})`.trim() },
+        { label: "רמת גימור", val: rec.ramat_gimur },
+        { label: "שנת ייצור רשמית", val: rec.shnat_yitzur },
+        { label: "דגם מנוע", val: rec.degem_manoa },
+        { label: "סוג דלק", val: rec.sug_delek_nm },
+        { label: "נפח / הספק", val: rec.nefach_manoa ? `${rec.nefach_manoa} סמ"ק` : (rec.koah_sus ? `${rec.koah_sus} כ"ס` : "-") },
+        { label: "צמיג קדמי", val: rec.zmig_kidmi },
+        { label: "צמיג אחורי", val: rec.zmig_ahori },
+        { label: "עלייה לכביש", val: rec.moed_aliya_lakvish },
+        { label: "תוקף רישוי (טסט)", val: rec.tokef_dt },
+        { label: "צבע רכב", val: rec.tzeva_rechev },
+        { label: "בעלות", val: rec.baalut }
+      ];
+
+      govGrid.innerHTML = fields
+        .filter(f => f.val !== undefined && f.val !== null && String(f.val).trim() !== "" && String(f.val).trim() !== "()")
+        .map(f => `<div class="kv-item"><div class="kv-label">${f.label}</div><div class="kv-val">${f.val}</div></div>`)
+        .join("");
+
+      govCard.classList.remove("hidden");
+    }
+
+    function decodeModelYear(char, vin, anchorYear = null) {
+      const idx = YEAR_CODES.indexOf(char);
+      if (idx === -1) return { year: null, label: "קוד שנה לא תקין" };
+
+      const year1980 = 1980 + idx;
+      const year2010 = 2010 + idx;
+
+      if (anchorYear && !isNaN(anchorYear)) {
+        const diff1980 = Math.abs(anchorYear - year1980);
+        const diff2010 = Math.abs(anchorYear - year2010);
+        const chosen = diff2010 <= diff1980 ? year2010 : year1980;
+        return {
+          year: chosen,
+          label: `${chosen} (מאומת מול רישוי ישראלי ${anchorYear})`
+        };
+      }
+
+      const isNorthAmerica = /^[12345]/.test(vin);
+      const pos7IsDigit = /^[0-9]$/.test(vin[6]);
+
+      if (year2010 <= 2027) {
+        if (isNorthAmerica && pos7IsDigit && year1980 >= 1980 && year1980 <= 2009) {
+          return {
+            year: year1980,
+            label: `${year1980} (מחזור 1980–2009 לפי תקן צפון-אמריקאי, תו 7 מספרי)`
+          };
+        }
+        return {
+          year: year2010,
+          label: `${year2010} (מחזור מודרני 2010–2039)`
+        };
+      }
+
+      return {
+        year: year1980,
+        label: `${year1980} (מחזור 1980–2009)`
+      };
+    }
+
+    function validateCheckDigit(vin) {
+      let sum = 0;
+      for (let i = 0; i < 17; i++) {
+        const ch = vin[i];
+        const val = TRANSLIT[ch];
+        if (val === undefined) return { valid: false, expected: "?" };
+        sum += val * WEIGHTS[i];
+      }
+      const rem = sum % 11;
+      const expected = rem === 10 ? "X" : String(rem);
+      return {
+        valid: vin[8] === expected,
+        expected: expected,
+        actual: vin[8]
+      };
+    }
+
+    function decodeBrandSpecific(vin) {
+      const wmi = vin.slice(0, 3);
+      const notes = [];
+
+      if (wmi === "JF1" || wmi === "JF2") {
+        const line = vin[3];
+        const body = vin[4];
+        const eng = vin[5];
+        const trim = vin[6];
+        const trans = vin[7];
+        if (line === "Z") notes.push("סדרת דגם: Subaru BRZ (דור 2 ZD8 / דור 1 ZC6)");
+        if (line === "G") notes.push("סדרת דגם: Subaru Impreza / WRX / Crosstrek");
+        if (line === "S") notes.push("סדרת דגם: Subaru Forester");
+        if (body === "D") notes.push("מרכב: קופה 2 דלתות (Coupe)");
+        if (eng === "B") notes.push("מנוע: 2.4L FA24D Boxer הזרקה ישירה/כפולה");
+        if (trim === "S") notes.push("רמת גימור/מתלים: tS / STI Tuned (בלמי Brembo ומתלי Hitachi)");
+        if (trans === "1") notes.push("תיבת הילוכים: ידנית 6 הילוכים (6MT)");
+        if (trans === "2") notes.push("תיבת הילוכים: אוטומטית 6 הילוכים");
+        const plantMap = { "9": "מפעל Gunma Oizumi (יפן)", "G": "מפעל Gunma Yajima (יפן)" };
+        if (plantMap[vin[10]]) notes.push(`מפעל הרכבה: ${plantMap[vin[10]]}`);
+      } else if (wmi === "ZFA") {
+        if (vin.slice(3, 6) === "312") notes.push("פלטפורמה: Fiat 500 (Type 312)");
+        if (vin[10] === "J") notes.push("מפעל הרכבה: Tychy, פולין");
+      } else if (wmi === "LSJ") {
+        notes.push("יצרן: SAIC Motor (מותג MG)");
+        if (vin.slice(3, 7) === "WH40") notes.push("דגם: MG4 Electric (פלטפורמת MSP)");
+        if (vin[10] === "N") notes.push("מפעל הרכבה: Ningde, סין");
+      } else if (wmi === "5YJ" || wmi === "LRW" || wmi === "XP7") {
+        const modelMap = { "3": "Model 3", "Y": "Model Y", "S": "Model S", "X": "Model X" };
+        if (modelMap[vin[3]]) notes.push(`דגם טסלה: ${modelMap[vin[3]]}`);
+      }
+
+      return notes.length > 0 ? notes.join(" | ") : "פענוח תקן ISO 3779 כללי (ראה הצלבת NHTSA בהמשך)";
+    }
+
+    async function analyzeVin(rawVin, anchorYear = null) {
+      const vin = (rawVin || "").trim().toUpperCase();
+      if (vin.length !== 17 || /[^A-HJ-NPR-Z0-9]/.test(vin)) {
+        vinStatus.className = "status-bar text-err";
+        vinStatus.textContent = "מספר שלדה חייב להכיל בדיוק 17 תווים חוקיים (ללא I, O, Q).";
+        return;
+      }
+
+      currentVin = vin;
+      vinStatus.className = "status-bar text-ok";
+      vinStatus.textContent = `מנתח שלדה ${vin}...`;
+
+      const wmi = vin.slice(0, 3);
+      const vds = vin.slice(3, 9);
+      const vis = vin.slice(9, 17);
+      const wmiInfo = WMI_MAP[wmi] || { make: `יצרן לפי קוד ${wmi}`, country: getRegionFromFirstChar(vin[0]), region: getRegionFromFirstChar(vin[0]) };
+      const checkInfo = validateCheckDigit(vin);
+      const yearInfo = decodeModelYear(vin[9], vin, anchorYear);
+      const brandNotes = decodeBrandSpecific(vin);
+      const serialStr = vin.slice(11, 17);
+      const serialNum = parseInt(serialStr.replace(/\D/g, ""), 10) || 0;
+
+      currentAnalysis = {
+        vin, wmi, vds, vis, wmiInfo, checkInfo, yearInfo, brandNotes, serialStr, serialNum
+      };
+
+      renderVinMap(vin);
+      renderCoreSpecs();
+      applyFactoryCalibrationPreset(wmi, vin[10]);
+      recalcProd();
+
+      document.getElementById("resultsSection").classList.remove("hidden");
+      await fetchNhtsaData(vin, anchorYear);
+    }
+
+    function getRegionFromFirstChar(c) {
+      if ("ABCDEFGH".includes(c)) return "אפריקה";
+      if ("JKLMNPR".includes(c)) return "אסיה";
+      if ("STUVWXYZ".includes(c)) return "אירופה";
+      if ("12345".includes(c)) return "צפון אמריקה";
+      if ("67".includes(c)) return "אוקיאניה";
+      if ("89".includes(c)) return "דרום אמריקה";
+      return "לא ידוע";
+    }
+
+    function renderVinMap(vin) {
+      const mapEl = document.getElementById("vinMap");
+      const descriptions = [
+        "תו 1 (WMI): אזור גיאוגרפי של היצרן",
+        "תו 2 (WMI): קוד מדינה / יצרן",
+        "תו 3 (WMI): חטיבת ייצור / סוג רכב",
+        "תו 4 (VDS): מאפייני דגם / סדרה",
+        "תו 5 (VDS): סוג מרכב / תצורה",
+        "תו 6 (VDS): סוג מנוע / מערכת הנעה",
+        "תו 7 (VDS): רמת גימור / מערכות בטיחות",
+        "תו 8 (VDS): תיבת הילוכים / מפרט טכני",
+        "תו 9 (Check Digit): ספרת ביקורת מתמטית (מודולו 11)",
+        "תו 10 (VIS): קוד שנת הדגם (Model Year)",
+        "תו 11 (VIS): קוד מפעל ההרכבה (Assembly Plant)",
+        "תו 12 (VIS): מספר סידורי על פס הייצור (ספרה 1)",
+        "תו 13 (VIS): מספר סידורי על פס הייצור (ספרה 2)",
+        "תו 14 (VIS): מספר סידורי על פס הייצור (ספרה 3)",
+        "תו 15 (VIS): מספר סידורי על פס הייצור (ספרה 4)",
+        "תו 16 (VIS): מספר סידורי על פס הייצור (ספרה 5)",
+        "תו 17 (VIS): מספר סידורי על פס הייצור (ספרה 6)"
+      ];
+
+      mapEl.innerHTML = vin.split("").map((ch, idx) => {
+        let grpClass = "grp-ser";
+        let grpName = "SER";
+        if (idx < 3) { grpClass = "grp-wmi"; grpName = "WMI"; }
+        else if (idx < 8) { grpClass = "grp-vds"; grpName = "VDS"; }
+        else if (idx === 8) { grpClass = "grp-chk"; grpName = "CHK"; }
+        else if (idx === 9) { grpClass = "grp-yr"; grpName = "YR"; }
+        else if (idx === 10) { grpClass = "grp-plt"; grpName = "PLT"; }
+
+        return `
+          <div class="vin-cell" onclick="showCharDetail(${idx}, '${ch}', '${descriptions[idx]}', this)">
+            <span class="pos">${idx + 1}</span>
+            <span class="char">${ch}</span>
+            <span class="grp ${grpClass}">${grpName}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function showCharDetail(idx, ch, desc, el) {
+      document.querySelectorAll(".vin-cell").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("charDetailBox").innerHTML = `<strong>מיקום ${idx + 1} (תו: ${ch}):</strong> ${desc}`;
+    }
+
+    function renderCoreSpecs() {
+      const a = currentAnalysis;
+      const chkBadge = document.getElementById("checkDigitBadge");
+      const isNA = /^[12345]/.test(a.vin);
+
+      if (a.checkInfo.valid) {
+        chkBadge.textContent = `ספרת ביקורת תקינה (${a.checkInfo.actual})`;
+        chkBadge.style.color = "#34d399";
+      } else {
+        chkBadge.textContent = isNA
+          ? `שגיאת ספרת ביקורת (צפוי ${a.checkInfo.expected}, בפועל ${a.checkInfo.actual})`
+          : `תו 9: ${a.checkInfo.actual} (באירופה/אסיה משמש לעיתים כחלק מ-VDS)`;
+        chkBadge.style.color = isNA ? "#f87171" : "#fbbf24";
+      }
+
+      document.getElementById("wmiRegionBadge").textContent = a.wmiInfo.region;
+
+      const items = [
+        { label: "יצרן (WMI)", val: `${a.wmiInfo.make} (${a.wmi})` },
+        { label: "מדינת ייצור", val: a.wmiInfo.country },
+        { label: "שנת דגם מפוענחת (תו 10)", val: `${a.yearInfo.label} [קוד: ${a.vin[9]}]` },
+        { label: "קוד מפעל הרכבה (תו 11)", val: a.vin[10] },
+        { label: "מקטע VDS (תווים 4–9)", val: a.vds },
+        { label: "מספר סידורי (תווים 12–17)", val: a.serialStr },
+        { label: "פענוח הנדסי ייעודי", val: a.brandNotes }
+      ];
+
+      document.getElementById("coreGrid").innerHTML = items.map(item => `
+        <div class="kv-item">
+          <div class="kv-label">${item.label}</div>
+          <div class="kv-val">${item.val}</div>
+        </div>
+      `).join("");
+    }
+
+    function toggleCalib() {
+      document.getElementById("calibPanel").classList.toggle("open");
+    }
+
+    function applyFactoryCalibrationPreset(wmi, plantChar) {
+      const volEl = document.getElementById("calibVolume");
+      const monthEl = document.getElementById("calibStartMonth");
+
+      if (wmi === "JF1" || wmi === "JF2") {
+        volEl.value = 35000;
+        monthEl.value = 8;
+      } else if (wmi === "ZFA") {
+        volEl.value = 180000;
+        monthEl.value = 9;
+      } else if (wmi === "LSJ") {
+        volEl.value = 150000;
+        monthEl.value = 8;
+      } else if (wmi === "5YJ" || wmi === "LRW") {
+        volEl.value = 350000;
+        monthEl.value = 10;
+      } else {
+        volEl.value = 80000;
+        monthEl.value = 8;
+      }
+    }
+
+    function recalcProd() {
+      if (!currentAnalysis) return;
+      const a = currentAnalysis;
+      const modelYear = a.yearInfo.year || new Date().getFullYear();
+      const annualVol = Math.max(100, Number(document.getElementById("calibVolume").value) || 60000);
+      const startMonth = Number(document.getElementById("calibStartMonth").value) || 8;
+      const refSerial = Number(document.getElementById("refSerial").value);
+      const refDateStr = (document.getElementById("refDate").value || "").trim();
+
+      let ratio = Math.min(0.99, Math.max(0.01, (a.serialNum % annualVol) / annualVol));
+      if (a.serialNum <= annualVol && a.serialNum > 0) {
+        ratio = Math.min(0.99, a.serialNum / annualVol);
+      }
+
+      let estDate;
+      let methodDesc = "הערכה יחסית לפי קצב ייצור שנתי במפעל";
+
+      const refMatch = refDateStr.match(/^(0?[1-9]|1[0-2])\/(19\d{2}|20\d{2})$/);
+      if (refSerial > 0 && refMatch) {
+        const refM = Number(refMatch[1]);
+        const refY = Number(refMatch[2]);
+        const refBaseDate = new Date(refY, refM - 1, 15);
+        const deltaUnits = a.serialNum - refSerial;
+        const deltaWeeks = (deltaUnits / annualVol) * 52;
+        estDate = new Date(refBaseDate.getTime() + deltaWeeks * 7 * 24 * 3600 * 1000);
+        const startYear = startMonth === 1 ? modelYear : modelYear - 1;
+        const cycleStart = new Date(startYear, startMonth - 1, 1);
+        ratio = Math.min(0.99, Math.max(0.01, (estDate - cycleStart) / (365.25 * 24 * 3600 * 1000)));
+        methodDesc = `אינטרפולציה מכוילת לפי רכב ייחוס (${refSerial} -> ${refDateStr})`;
+      } else {
+        const startYear = startMonth === 1 ? modelYear : modelYear - 1;
+        const cycleStart = new Date(startYear, startMonth - 1, 1);
+        estDate = new Date(cycleStart.getTime() + ratio * 365.25 * 24 * 3600 * 1000);
+      }
+
+      const isoWeek = getISOWeek(estDate);
+      const weekLow = Math.max(1, isoWeek - 1);
+      const weekHigh = Math.min(52, isoWeek + 1);
+      const hebrewMonths = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
+      const monthLabel = `${hebrewMonths[estDate.getMonth()]} ${estDate.getFullYear()}`;
+      const pct = Math.round(ratio * 100);
+
+      document.getElementById("timelineFill").style.width = `${pct}%`;
+      document.getElementById("prodNote").textContent = `שיטת חישוב: ${methodDesc}. מיקום במחזור השנתי: ${pct}% מתוך ${annualVol.toLocaleString()} יחידות.`;
+
+      document.getElementById("prodSummary").innerHTML = `
+        <div class="kv-item"><div class="kv-label">חודש ושנה משוערים</div><div class="kv-val">${monthLabel}</div></div>
+        <div class="kv-item"><div class="kv-label">טווח שבועות ייצור (ISO)</div><div class="kv-val">שבוע ${weekLow}–${weekHigh} (מרכז: ${isoWeek})</div></div>
+        <div class="kv-item"><div class="kv-label">מספר סידורי מנותח</div><div class="kv-val">#${a.serialNum.toLocaleString()}</div></div>
+        <div class="kv-item"><div class="kv-label">מיקום במחזור הייצור</div><div class="kv-val">${pct}% מתחילת שנת הדגם</div></div>
+      `;
+
+      currentAnalysis.prodEstimate = { monthLabel, weekLow, weekHigh, isoWeek, pct };
+    }
+
+    function getISOWeek(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    async function fetchNhtsaData(vin, anchorYear = null) {
+      const badge = document.getElementById("nhtsaStatusBadge");
+      const grid = document.getElementById("nhtsaGrid");
+      badge.textContent = "שולף נתונים...";
+      grid.innerHTML = `<div class="text-muted">מתחבר למאגר NHTSA vPIC...</div>`;
+
+      try {
+        const yearParam = anchorYear ? `?format=json&modelyear=${anchorYear}` : "?format=json";
+        const res = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${vin}${yearParam}`);
+        const data = await res.json();
+        const r = data && data.Results && data.Results[0] ? data.Results[0] : null;
+
+        if (!r) {
+          badge.textContent = "אין נתונים";
+          grid.innerHTML = `<div class="text-muted">לא התקבלו תוצאות ממאגר NHTSA.</div>`;
+          return;
+        }
+
+        currentNhtsa = r;
+        badge.textContent = "הושלם";
+
+        const fields = [
+          { label: "יצרן (NHTSA)", val: r.Make },
+          { label: "דגם (Model)", val: r.Model },
+          { label: "שנת דגם (NHTSA)", val: r.ModelYear },
+          { label: "תצורת מרכב", val: r.BodyClass },
+          { label: "נפח מנוע (ליטר)", val: r.DisplacementL ? `${r.DisplacementL}L` : "" },
+          { label: "צילינדרים", val: r.EngineCylinders },
+          { label: "סוג דלק / הנעה", val: r.FuelTypePrimary },
+          { label: "סוג הנעה (Drive)", val: r.DriveType },
+          { label: "תיבת הילוכים", val: r.TransmissionStyle },
+          { label: "מדינת מפעל", val: r.PlantCountry },
+          { label: "עיר מפעל", val: r.PlantCity },
+          { label: "סוג רכב", val: r.VehicleType }
+        ].filter(f => f.val && String(f.val).trim() !== "" && f.val !== "Not Applicable");
+
+        grid.innerHTML = fields.length > 0
+          ? fields.map(f => `<div class="kv-item"><div class="kv-label">${f.label}</div><div class="kv-val">${f.val}</div></div>`).join("")
+          : `<div class="text-muted">דגם זה אינו רשום במפרט השוק האמריקאי של NHTSA.</div>`;
+      } catch (e) {
+        badge.textContent = "לא זמין אופליין";
+        grid.innerHTML = `<div class="text-muted">לא ניתן להתחבר ל-NHTSA (ייתכן שאין חיבור אינטרנט או תצוגה פנימית חסומה). הניתוח המקומי הושלם בהצלחה.</div>`;
+      }
+    }
+
+    function buildReportText() {
+      if (!currentAnalysis) return "";
+      const a = currentAnalysis;
+      const lines = [
+        "====================================================",
+        `דו"ח ניתוח מספר שלדה (VIN): ${a.vin}`,
+        `תאריך הפקה: ${new Date().toLocaleString("he-IL")}`,
+        "====================================================",
+        "",
+        "[1] נתוני תקן ISO 3779 ופענוח יצרן:",
+        `• יצרן (WMI): ${a.wmiInfo.make} (${a.wmi})`,
+        `• מדינה / אזור: ${a.wmiInfo.country} (${a.wmiInfo.region})`,
+        `• שנת דגם מפוענחת (תו 10): ${a.yearInfo.label}`,
+        `• קוד מפעל (תו 11): ${a.vin[10]}`,
+        `• מספר סידורי (VIS): ${a.serialStr}`,
+        `• ספרת ביקורת (תו 9): ${a.checkInfo.actual} (${a.checkInfo.valid ? "תקין" : "לא תואם נוסחה צפון-אמריקאית"})`,
+        `• פענוח הנדסי: ${a.brandNotes}`,
+        ""
+      ];
+
+      if (a.prodEstimate) {
+        lines.push(
+          "[2] הערכת תקופת ייצור:",
+          `• חודש ושנה משוערים: ${a.prodEstimate.monthLabel}`,
+          `• טווח שבועות ייצור (ISO): שבוע ${a.prodEstimate.weekLow}–${a.prodEstimate.weekHigh}`,
+          ""
+        );
+      }
+
+      if (currentGovRecord) {
+        const g = currentGovRecord;
+        lines.push(
+          "[3] נתוני רישוי רשמיים — משרד התחבורה (ישראל):",
+          `• מספר רישוי: ${g.mispar_rechev || "-"}`,
+          `• תוצר ודגם: ${g.tozeret_nm || ""} ${g.kinuy_mishari || ""} (${g.degem_nm || ""})`,
+          `• רמת גימור: ${g.ramat_gimur || "-"}`,
+          `• שנת ייצור רשמית: ${g.shnat_yitzur || "-"}`,
+          `• דגם מנוע / דלק: ${g.degem_manoa || "-"} / ${g.sug_delek_nm || "-"}`,
+          `• צמיג קדמי / אחורי: ${g.zmig_kidmi || "-"} / ${g.zmig_ahori || "-"}`,
+          `• עלייה לכביש: ${g.moed_aliya_lakvish || "-"}`,
+          `• תוקף טסט: ${g.tokef_dt || "-"}`,
+          ""
+        );
+      }
+
+      if (currentNhtsa && currentNhtsa.Make) {
+        lines.push(
+          "[4] הצלבת מאגר NHTSA vPIC:",
+          `• יצרן ודגם: ${currentNhtsa.Make} ${currentNhtsa.Model || ""} (${currentNhtsa.ModelYear || ""})`,
+          `• מרכב ומנוע: ${currentNhtsa.BodyClass || "-"} | ${currentNhtsa.DisplacementL || "-"}L | ${currentNhtsa.FuelTypePrimary || "-"}`,
+          `• מפעל הרכבה: ${currentNhtsa.PlantCity || ""} ${currentNhtsa.PlantCountry || ""}`,
+          ""
+        );
+      }
+
+      return lines.join("\n");
+    }
+
+    function downloadReport() {
+      const text = buildReportText();
+      if (!text) return;
+      const blob = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `VIN_${currentVin}_Report.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById("exportStatus").textContent = `הקובץ VIN_${currentVin}_Report.txt הורד בהצלחה.`;
+    }
+
+    async function copyReport() {
+      const text = buildReportText();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("exportStatus").textContent = "הדו\"ח הועתק ללוח (Clipboard).";
+      } catch (e) {
+        document.getElementById("exportStatus").textContent = "לא ניתן להעתיק אוטומטית בדפדפן זה.";
+      }
+    }
+  </script>
+</body>
+</html>
