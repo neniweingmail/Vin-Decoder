@@ -517,7 +517,7 @@
 
     .bar-row {
       display: grid;
-      grid-template-columns: 75px 1fr 110px;
+      grid-template-columns: 75px 1fr 145px;
       align-items: center;
       gap: 10px;
     }
@@ -552,7 +552,7 @@
 
     .bar-val {
       font-family: monospace;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       font-weight: 700;
       color: #ffffff;
       text-align: left;
@@ -645,7 +645,7 @@
         <h1>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</h1>
         <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, סטטיסטיקות מסירות בארץ ובעולם, תקציר דגם והצלבת NHTSA</p>
       </div>
-      <span class="badge">v5.3 — Delivery Stats IL &amp; Global</span>
+      <span class="badge">v5.4 — Instant Render &amp; Fix</span>
     </header>
 
     <div class="grid-2">
@@ -664,7 +664,7 @@
           <input id="plateInput" class="plate-input" type="text" inputmode="numeric" maxlength="10" placeholder="876-08-803" />
           <button id="clearPlateBtn" type="button" class="clear-field-btn plate-clear" title="נקה מספר רישוי וחיפוש קודם" aria-label="נקה מספר רישוי" onclick="clearPlateField()">✕</button>
         </div>
-        <button id="plateBtn" class="btn btn-il" type="button">אתר מספר שלדה ופענח</button>
+        <button id="plateBtn" class="btn btn-il" type="button" onclick="lookupIsraeliPlate()">אתר מספר שלדה ופענח</button>
         <div class="examples-row">
           <span class="text-muted" style="font-size:0.78rem; align-self:center;">בדיקה מהירה:</span>
           <button type="button" class="btn btn-secondary" onclick="runPlateExample('87608803')">876-08-803</button>
@@ -684,7 +684,7 @@
           <input id="vinInput" class="vin-box" type="text" maxlength="17" placeholder="JF1ZDBS17T9701587" />
           <button id="clearVinBtn" type="button" class="clear-field-btn vin-clear" title="נקה מספר שלדה ותוצאות" aria-label="נקה מספר שלדה" onclick="clearVinField()">✕</button>
         </div>
-        <button id="vinBtn" class="btn btn-primary" type="button">פענח מספר שלדה</button>
+        <button id="vinBtn" class="btn btn-primary" type="button" onclick="handleDirectVinClick()">פענח מספר שלדה</button>
         <div class="examples-row">
           <span class="text-muted" style="font-size:0.78rem; align-self:center;">דוגמאות:</span>
           <button type="button" class="btn btn-secondary" onclick="runVinExample('JF1ZDBS17T9701587')">Subaru BRZ 2026</button>
@@ -1161,8 +1161,6 @@
       if (e.key === "Enter") lookupIsraeliPlate();
     });
 
-    plateBtn.addEventListener("click", lookupIsraeliPlate);
-
     vinInput.addEventListener("input", () => {
       const cleaned = vinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
       vinInput.value = cleaned;
@@ -1182,17 +1180,15 @@
 
     vinInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
-        currentGovRecord = null;
-        document.getElementById("govCard").classList.add("hidden");
-        analyzeVin(vinInput.value);
+        handleDirectVinClick();
       }
     });
 
-    vinBtn.addEventListener("click", () => {
+    function handleDirectVinClick() {
       currentGovRecord = null;
       document.getElementById("govCard").classList.add("hidden");
       analyzeVin(vinInput.value);
-    });
+    }
 
     function runPlateExample(num) {
       plateInput.value = num;
@@ -1208,45 +1204,49 @@
       analyzeVin(vin);
     }
 
-    function fetchJsonp(url, timeoutMs = 8000) {
+    function fetchJsonp(url, timeoutMs = 7000) {
       return new Promise((resolve) => {
-        const cbName = "cb_gov_" + Math.random().toString(36).slice(2);
-        const script = document.createElement("script");
-        let done = false;
+        try {
+          const cbName = "cb_gov_" + Math.random().toString(36).slice(2);
+          const script = document.createElement("script");
+          let done = false;
 
-        const timer = setTimeout(() => {
-          if (!done) {
-            done = true;
-            cleanup();
-            resolve(null);
+          const timer = setTimeout(() => {
+            if (!done) {
+              done = true;
+              cleanup();
+              resolve(null);
+            }
+          }, timeoutMs);
+
+          function cleanup() {
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (script.parentNode) script.parentNode.removeChild(script);
           }
-        }, timeoutMs);
 
-        function cleanup() {
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
+          window[cbName] = (data) => {
+            if (!done) {
+              done = true;
+              cleanup();
+              resolve(data);
+            }
+          };
+
+          script.onerror = () => {
+            if (!done) {
+              done = true;
+              cleanup();
+              resolve(null);
+            }
+          };
+
+          const sep = url.includes("?") ? "&" : "?";
+          script.src = `${url}${sep}callback=${cbName}`;
+          document.head.appendChild(script);
+        } catch (err) {
+          resolve(null);
         }
-
-        window[cbName] = (data) => {
-          if (!done) {
-            done = true;
-            cleanup();
-            resolve(data);
-          }
-        };
-
-        script.onerror = () => {
-          if (!done) {
-            done = true;
-            cleanup();
-            resolve(null);
-          }
-        };
-
-        const sep = url.includes("?") ? "&" : "?";
-        script.src = `${url}${sep}callback=${cbName}`;
-        document.head.appendChild(script);
       });
     }
 
@@ -1258,48 +1258,56 @@
           if (data && data.success) return data;
         }
       } catch (e) {}
-      const jsonpData = await fetchJsonp(url);
-      if (jsonpData && jsonpData.success) return jsonpData;
+      try {
+        const jsonpData = await fetchJsonp(url);
+        if (jsonpData && jsonpData.success) return jsonpData;
+      } catch (e) {}
       return null;
     }
 
     async function fetchGovAnnualVolume(filtersObj, qStr = null) {
-      let url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=1&filters=${encodeURIComponent(JSON.stringify(filtersObj))}`;
-      if (qStr) url += `&q=${encodeURIComponent(qStr)}`;
-      const data = await queryCkanJson(url);
-      if (data && data.result && typeof data.result.total === "number") {
-        return data.result.total;
-      }
+      try {
+        let url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=1&filters=${encodeURIComponent(JSON.stringify(filtersObj))}`;
+        if (qStr) url += `&q=${encodeURIComponent(qStr)}`;
+        const data = await queryCkanJson(url);
+        if (data && data.result && typeof data.result.total === "number") {
+          return data.result.total;
+        }
+      } catch (e) {}
       return null;
     }
 
     async function fetchIsraeliModelVariants(tozeretCd, kinuyMishari) {
       if (!tozeretCd || !kinuyMishari) return [];
-      const filters = { tozeret_cd: tozeretCd, kinuy_mishari: kinuyMishari };
-      const url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=100&filters=${encodeURIComponent(JSON.stringify(filters))}`;
-      const data = await queryCkanJson(url);
-      if (!data || !data.result || !data.result.records) return [];
+      try {
+        const filters = { tozeret_cd: tozeretCd, kinuy_mishari: kinuyMishari };
+        const url = `https://data.gov.il/api/3/action/datastore_search?resource_id=${ACTIVE_CARS_RESOURCE}&limit=100&filters=${encodeURIComponent(JSON.stringify(filters))}`;
+        const data = await queryCkanJson(url);
+        if (!data || !data.result || !data.result.records) return [];
 
-      const map = new Map();
-      for (const r of data.result.records) {
-        const key = `${r.ramat_gimur || "סטנדרט"}|${r.degem_manoa || ""}|${r.nefach_manoa || ""}|${r.sug_delek_nm || ""}`;
-        if (!map.has(key)) {
-          map.set(key, {
-            trim: r.ramat_gimur || "ללא ציון רמת גימור",
-            engine: r.degem_manoa || "-",
-            cc: r.nefach_manoa ? `${r.nefach_manoa} סמ"ק` : "",
-            fuel: r.sug_delek_nm || "",
-            years: new Set()
-          });
+        const map = new Map();
+        for (const r of data.result.records) {
+          const key = `${r.ramat_gimur || "סטנדרט"}|${r.degem_manoa || ""}|${r.nefach_manoa || ""}|${r.sug_delek_nm || ""}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              trim: r.ramat_gimur || "ללא ציון רמת גימור",
+              engine: r.degem_manoa || "-",
+              cc: r.nefach_manoa ? `${r.nefach_manoa} סמ\"ק` : "",
+              fuel: r.sug_delek_nm || "",
+              years: new Set()
+            });
+          }
+          if (r.shnat_yitzur) map.get(key).years.add(r.shnat_yitzur);
         }
-        if (r.shnat_yitzur) map.get(key).years.add(r.shnat_yitzur);
-      }
 
-      return Array.from(map.values()).map(v => {
-        const yrs = Array.from(v.years).sort();
-        const yrText = yrs.length > 0 ? `שנים: ${yrs[0]}–${yrs[yrs.length - 1]}` : "";
-        return `${v.trim} | מנוע ${v.engine} ${v.cc} (${v.fuel}) ${yrText}`.trim();
-      });
+        return Array.from(map.values()).map(v => {
+          const yrs = Array.from(v.years).sort();
+          const yrText = yrs.length > 0 ? `שנים: ${yrs[0]}–${yrs[yrs.length - 1]}` : "";
+          return `${v.trim} | מנוע ${v.engine} ${v.cc} (${v.fuel}) ${yrText}`.trim();
+        });
+      } catch (e) {
+        return [];
+      }
     }
 
     async function fetchGovResource(resourceId, plateDigits) {
@@ -1361,7 +1369,7 @@
         const rawVin = (foundRecord.misgeret || foundRecord.shilda || "").toString().trim().toUpperCase();
         if (rawVin.length === 17) {
           plateStatus.className = "status-bar text-ok";
-          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! שולף נתוני מסירות ומפענח...`;
+          plateStatus.textContent = `אותרה שלדה (${rawVin}) מתוך ${foundDbName}! מפענח וטוען סטטיסטיקות...`;
           vinInput.value = rawVin;
           vinInput.dispatchEvent(new Event("input"));
           const govYear = foundRecord.shnat_yitzur ? Number(foundRecord.shnat_yitzur) : null;
@@ -1392,7 +1400,7 @@
         { label: "שנת ייצור רשמית", val: rec.shnat_yitzur },
         { label: "דגם מנוע", val: rec.degem_manoa },
         { label: "סוג דלק", val: rec.sug_delek_nm },
-        { label: "נפח / הספק", val: rec.nefach_manoa ? `${rec.nefach_manoa} סמ"ק` : (rec.koah_sus ? `${rec.koah_sus} כ"ס` : "-") },
+        { label: "נפח / הספק", val: rec.nefach_manoa ? `${rec.nefach_manoa} סמ\"ק` : (rec.koah_sus ? `${rec.koah_sus} כ\"ס` : "-") },
         { label: "צמיג קדמי", val: rec.zmig_kidmi },
         { label: "צמיג אחורי", val: rec.zmig_ahori },
         { label: "עלייה לכביש", val: rec.moed_aliya_lakvish },
@@ -1591,7 +1599,7 @@
 
       currentVin = vin;
       vinStatus.className = "status-bar text-ok";
-      vinStatus.textContent = `מנתח שלדה ${vin}...`;
+      vinStatus.textContent = `פוענחה שלדה ${vin} בהצלחה.`;
 
       const wmi = vin.slice(0, 3);
       const vds = vin.slice(3, 9);
@@ -1612,19 +1620,32 @@
         vin, wmi, vds, vis, wmiInfo, checkInfo, yearInfo, brandNotes, serialStr, serialNum
       };
 
+      document.getElementById("resultsSection").classList.remove("hidden");
       renderVinMap(vin);
       renderCoreSpecs();
       applyFactoryCalibrationPreset(wmi, vin[10]);
-
-      document.getElementById("resultsSection").classList.remove("hidden");
-
-      const modelYear = yearInfo.year || new Date().getFullYear();
-      await calibrateFromGovDeliveries(wmiInfo, modelYear);
       recalcProd();
 
-      await fetchNhtsaData(vin, anchorYear);
-      await renderModelOverviewTab();
-      await renderStatsTab();
+      renderModelOverviewStaticFirst();
+      renderStatsStaticFirst();
+
+      const modelYear = yearInfo.year || new Date().getFullYear();
+      try {
+        await calibrateFromGovDeliveries(wmiInfo, modelYear);
+        recalcProd();
+      } catch (e) {}
+
+      try {
+        await fetchNhtsaData(vin, anchorYear);
+      } catch (e) {}
+
+      try {
+        await renderModelOverviewTab();
+      } catch (e) {}
+
+      try {
+        await renderStatsTab();
+      } catch (e) {}
     }
 
     function detectEncyclopediaKey(vin) {
@@ -1654,6 +1675,83 @@
       }
 
       return null;
+    }
+
+    function renderModelOverviewStaticFirst() {
+      if (!currentAnalysis) return;
+      const a = currentAnalysis;
+      const container = document.getElementById("modelOverviewContent");
+      const titleEl = document.getElementById("modelSummaryTitle");
+      const impBadge = document.getElementById("modelImporterBadge");
+
+      const encKey = detectEncyclopediaKey(a.vin);
+      const preset = encKey ? MODEL_ENCYCLOPEDIA[encKey] : null;
+      const makeName = (currentGovRecord && currentGovRecord.tozeret_nm) || a.wmiInfo.make;
+      const modelName = (currentGovRecord && currentGovRecord.kinuy_mishari) || "";
+      const importerName = a.wmiInfo.importer || "יבואן רשמי בישראל";
+
+      titleEl.textContent = preset ? preset.title : `תקציר דגם: ${makeName} ${modelName}`.trim();
+      impBadge.textContent = `יבואן בישראל: ${importerName}`;
+
+      if (preset) {
+        currentModelSummaryData = {
+          title: preset.title,
+          importer: preset.israelImporter,
+          overview: preset.overview,
+          engines: preset.engines,
+          transmissions: preset.transmissions,
+          globalMarkets: preset.globalMarkets,
+          israelLineup: preset.israelLineup,
+          liveVariants: []
+        };
+        container.innerHTML = buildPresetModelHtml(preset, []);
+      } else {
+        container.innerHTML = `<div class="text-muted">טוען נתוני דגם ומפרט יבואן...</div>`;
+      }
+    }
+
+    function buildPresetModelHtml(preset, liveVariants) {
+      return `
+        <div class="summary-section-box">
+          <h3>1. סקירה כללית ופלטפורמה</h3>
+          <p>${preset.overview}</p>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>2. סוגי מנועים ויחידות הנעה בעולם</h3>
+          <ul>
+            ${preset.engines.map(e => `<li>${e}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>3. תיבות הילוכים ומערכת העברת כוח</h3>
+          <ul>
+            ${preset.transmissions.map(t => `<li>${t}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>4. היכן הדגם נמכר בעולם</h3>
+          <p>${preset.globalMarkets}</p>
+        </div>
+
+        <div class="summary-section-box">
+          <h3>5. היבואן הרשמי ורמות הגימור שיובאו לישראל</h3>
+          <p><strong>יבואן רשמי בישראל:</strong> ${preset.israelImporter}</p>
+          <ul>
+            ${preset.israelLineup.map(item => `<li>${item}</li>`).join("")}
+          </ul>
+          ${liveVariants.length > 0 ? `
+            <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
+              <div class="kv-label">גרסאות וקודי מנוע שאותרו בפועל במאגר משרד התחבורה הישראלי:</div>
+              <div class="pill-list">
+                ${liveVariants.map(v => `<span class="pill-item">${v}</span>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
     }
 
     async function renderModelOverviewTab() {
@@ -1688,48 +1786,7 @@
           israelLineup: preset.israelLineup,
           liveVariants
         };
-
-        container.innerHTML = `
-          <div class="summary-section-box">
-            <h3>1. סקירה כללית ופלטפורמה</h3>
-            <p>${preset.overview}</p>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>2. סוגי מנועים ויחידות הנעה בעולם</h3>
-            <ul>
-              ${preset.engines.map(e => `<li>${e}</li>`).join("")}
-            </ul>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>3. תיבות הילוכים ומערכת העברת כוח</h3>
-            <ul>
-              ${preset.transmissions.map(t => `<li>${t}</li>`).join("")}
-            </ul>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>4. היכן הדגם נמכר בעולם</h3>
-            <p>${preset.globalMarkets}</p>
-          </div>
-
-          <div class="summary-section-box">
-            <h3>5. היבואן הרשמי ורמות הגימור שיובאו לישראל</h3>
-            <p><strong>יבואן רשמי בישראל:</strong> ${preset.israelImporter}</p>
-            <ul>
-              ${preset.israelLineup.map(item => `<li>${item}</li>`).join("")}
-            </ul>
-            ${liveVariants.length > 0 ? `
-              <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
-                <div class="kv-label">גרסאות וקודי מנוע שאותרו בפועל במאגר משרד התחבורה הישראלי:</div>
-                <div class="pill-list">
-                  ${liveVariants.map(v => `<span class="pill-item">${v}</span>`).join("")}
-                </div>
-              </div>
-            ` : ""}
-          </div>
-        `;
+        container.innerHTML = buildPresetModelHtml(preset, liveVariants);
       } else {
         const engineDesc = [
           currentNhtsa && currentNhtsa.DisplacementL ? `נפח ${currentNhtsa.DisplacementL} ליטר` : "",
@@ -1788,6 +1845,95 @@
       }
     }
 
+    function buildGlobalStatsHtml(preset, makeLabel, a) {
+      if (preset && preset.globalStats) {
+        const gs = preset.globalStats;
+        const maxGlobal = Math.max(1, ...gs.brandAnnual.map(x => x.units));
+
+        return `
+          <div class="summary-section-box">
+            <h3>
+              <span>2. נתוני מכירות ומסירות בעולם (Global Deliveries)</span>
+              <span class="badge badge-amber">נתוני יצרן ושווקים בינלאומיים</span>
+            </h3>
+            <p style="margin-bottom:10px;">${gs.modelSummary}</p>
+
+            <div class="kv-label">מגמת מסירות שנתית בעולם:</div>
+            <div class="bar-chart-list" style="margin-bottom:14px;">
+              ${gs.brandAnnual.map(item => {
+                const pct = Math.round((item.units / maxGlobal) * 100);
+                return `
+                  <div class="bar-row">
+                    <div class="bar-year">${item.year}</div>
+                    <div class="bar-track"><div class="bar-fill bar-fill-global" style="width:${Math.max(pct, 4)}%;"></div></div>
+                    <div class="bar-val">${item.units.toLocaleString()}</div>
+                  </div>
+                  <div style="font-size:0.76rem; color:var(--text-muted); margin-top:-6px; padding-right:85px;">${item.note}</div>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="kv-label">חלוקת שווקים עיקריים בעולם:</div>
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>אזור / שוק</th>
+                  <th>נתח מוערך</th>
+                  <th>מאפייני ביקוש ומסירות</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${gs.regionalBreakdown.map(r => `
+                  <tr>
+                    <td><strong>${r.region}</strong></td>
+                    <td><span class="badge">${r.share}</span></td>
+                    <td>${r.note}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="summary-section-box">
+          <h3>
+            <span>2. נתוני שווקים גלובליים — ${makeLabel}</span>
+            <span class="badge">אזור ייצור: ${a.wmiInfo.country}</span>
+          </h3>
+          <p>הרכב מיוצר ב-<strong>${a.wmiInfo.country}</strong> (${a.wmiInfo.region}) ומשווק על ידי <strong>${makeLabel}</strong> ברשת ההפצה הגלובלית ובישראל באמצעות <strong>${a.wmiInfo.importer}</strong>.</p>
+        </div>
+      `;
+    }
+
+    function renderStatsStaticFirst() {
+      if (!currentAnalysis) return;
+      const a = currentAnalysis;
+      const container = document.getElementById("statsTabContent");
+      const titleEl = document.getElementById("statsTabTitle");
+      const badgeEl = document.getElementById("statsLiveBadge");
+
+      const encKey = detectEncyclopediaKey(a.vin);
+      const preset = encKey ? MODEL_ENCYCLOPEDIA[encKey] : null;
+      const makeLabel = (currentGovRecord && currentGovRecord.tozeret_nm) || a.wmiInfo.govMakeHint || a.wmiInfo.make;
+      const modelLabel = (currentGovRecord && currentGovRecord.kinuy_mishari) || (preset && preset.govModelQuery) || "";
+
+      titleEl.textContent = `סטטיסטיקות מסירות ורישוי: ${makeLabel} ${modelLabel}`.trim();
+      badgeEl.textContent = "שולף נתוני ישראל...";
+
+      const loadingIlHtml = `
+        <div class="summary-section-box">
+          <h3>
+            <span>1. מסירות ורכבים פעילים בישראל (מאגר משרד התחבורה החי)</span>
+            <span class="badge badge-green">data.gov.il</span>
+          </h3>
+          <p class="text-muted">שולף כעת את נתוני הרישוי הרב-שנתיים (2021–2026) ממאגרי משרד התחבורה...</p>
+        </div>
+      `;
+      container.innerHTML = loadingIlHtml + buildGlobalStatsHtml(preset, makeLabel, a);
+    }
+
     async function renderStatsTab() {
       const a = currentAnalysis;
       const container = document.getElementById("statsTabContent");
@@ -1801,8 +1947,6 @@
       const modelLabel = (currentGovRecord && currentGovRecord.kinuy_mishari) || (preset && preset.govModelQuery) || (currentNhtsa && currentNhtsa.Model) || "";
 
       titleEl.textContent = `סטטיסטיקות מסירות ורישוי: ${makeLabel} ${modelLabel}`.trim();
-      badgeEl.textContent = "טוען נתונים חיים מ-data.gov.il...";
-      container.innerHTML = `<div class="text-muted">שולף ספירת רישוי רב-שנתית ממאגרי משרד התחבורה בישראל...</div>`;
 
       const yearsToQuery = [2021, 2022, 2023, 2024, 2025, 2026];
       const ilYearly = [];
@@ -1858,7 +2002,7 @@
           <div class="kv-grid" style="margin-bottom:12px;">
             <div class="kv-item">
               <div class="kv-label">סה"כ רכבי היצרן הפעילים בישראל (${makeLabel})</div>
-              <div class="kv-val">${totalMakeInActiveDb !== null ? totalMakeInActiveDb.toLocaleString() : "לא זמין"}</div>
+              <div class="kv-val">${totalMakeInActiveDb !== null ? totalMakeInActiveDb.toLocaleString() : "לא זמין (אופליין/חסימת רשת)"}</div>
             </div>
             <div class="kv-item">
               <div class="kv-label">סה"כ יחידות מהדגם הפעילות בישראל (${modelLabel || "דגם"})</div>
@@ -1867,7 +2011,7 @@
           </div>
       `;
 
-      if (ilYearly.length > 0) {
+      if (ilYearly.some(r => r.makeCount > 0 || (r.modelCount && r.modelCount > 0))) {
         ilSectionHtml += `
           <div class="kv-label" style="margin-bottom:6px;">
             התפלגות מסירות בישראל לפי שנת ייצור (${hasModelSeries ? `דגם ${modelLabel} מול כלל היצרן ${makeLabel}` : `יצרן ${makeLabel}`}):
@@ -1890,76 +2034,12 @@
           </div>
         `;
       } else {
-        ilSectionHtml += `<p class="text-muted">לא נמצאו נתוני ספירה במאגר הפעיל עבור קוד יצרן זה.</p>`;
+        ilSectionHtml += `<p class="text-muted">לא התקבלו נתוני ספירה מהשרת הממשלתי (בדוק חיבור אינטרנט או הרץ דרך דפדפן רגיל).</p>`;
       }
       ilSectionHtml += `</div>`;
 
-      // Global Statistics Section
-      let globalSectionHtml = "";
-      if (preset && preset.globalStats) {
-        const gs = preset.globalStats;
-        const maxGlobal = Math.max(1, ...gs.brandAnnual.map(x => x.units));
+      container.innerHTML = ilSectionHtml + buildGlobalStatsHtml(preset, makeLabel, a);
 
-        globalSectionHtml = `
-          <div class="summary-section-box">
-            <h3>
-              <span>2. נתוני מכירות ומסירות בעולם (Global Deliveries)</span>
-              <span class="badge badge-amber">נתוני יצרן ושווקים בינלאומיים</span>
-            </h3>
-            <p style="margin-bottom:10px;">${gs.modelSummary}</p>
-
-            <div class="kv-label">מגמת מסירות שנתית בעולם:</div>
-            <div class="bar-chart-list" style="margin-bottom:14px;">
-              ${gs.brandAnnual.map(item => {
-                const pct = Math.round((item.units / maxGlobal) * 100);
-                return `
-                  <div class="bar-row">
-                    <div class="bar-year">${item.year}</div>
-                    <div class="bar-track"><div class="bar-fill bar-fill-global" style="width:${Math.max(pct, 4)}%;"></div></div>
-                    <div class="bar-val">${item.units.toLocaleString()}</div>
-                  </div>
-                  <div style="font-size:0.76rem; color:var(--text-muted); margin-top:-6px; padding-right:85px;">${item.note}</div>
-                `;
-              }).join("")}
-            </div>
-
-            <div class="kv-label">חלוקת שווקים עיקריים בעולם:</div>
-            <table class="stats-table">
-              <thead>
-                <tr>
-                  <th>אזור / שוק</th>
-                  <th>נתח מוערך</th>
-                  <th>מאפייני ביקוש ומסירות</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${gs.regionalBreakdown.map(r => `
-                  <tr>
-                    <td><strong>${r.region}</strong></td>
-                    <td><span class="badge">${r.share}</span></td>
-                    <td>${r.note}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        `;
-      } else {
-        globalSectionHtml = `
-          <div class="summary-section-box">
-            <h3>
-              <span>2. נתוני שווקים גלובליים — ${makeLabel}</span>
-              <span class="badge">אזור ייצור: ${a.wmiInfo.country}</span>
-            </h3>
-            <p>הרכב מיוצר ב-<strong>${a.wmiInfo.country}</strong> (${a.wmiInfo.region}) ומשווק על ידי <strong>${makeLabel}</strong> ברשת ההפצה הגלובלית ובישראל באמצעות <strong>${a.wmiInfo.importer}</strong>.</p>
-            <p class="text-muted" style="margin-top:6px;">עבור דגמי הליבה (Subaru BRZ, Fiat 500, MG4, Tesla Model 3) מוצגים גם גרפי מסירות שנתיים ופילוח שווקים מלא.</p>
-          </div>
-        `;
-      }
-
-      container.innerHTML = ilSectionHtml + globalSectionHtml;
-
-      // Build export snippet
       const expLines = [
         "[5] סטטיסטיקות מסירות ורישוי (ישראל והעולם):",
         `• סה"כ רכבי יצרן פעילים בישראל (${makeLabel}): ${totalMakeInActiveDb !== null ? totalMakeInActiveDb.toLocaleString() : "-"}`,
@@ -2327,7 +2407,6 @@
       }
     }
 
-    // Initialize clear button visibility on page load
     updateClearButtons();
   </script>
 </body>
