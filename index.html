@@ -164,7 +164,7 @@
       outline: none;
       font-family: monospace;
       direction: ltr;
-      padding: 0 34px;
+      padding: 0 36px;
     }
 
     .vin-input-row {
@@ -184,34 +184,38 @@
       height: 24px;
       border-radius: 50%;
       border: none;
-      display: inline-flex;
+      display: none;
       align-items: center;
       justify-content: center;
-      font-size: 0.82rem;
+      font-size: 0.85rem;
       font-weight: 800;
       line-height: 1;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s, opacity 0.15s;
-      z-index: 2;
+      transition: background 0.15s, color 0.15s;
+      z-index: 5;
+    }
+
+    .clear-field-btn.visible {
+      display: inline-flex;
     }
 
     .clear-field-btn.plate-clear {
-      background: rgba(0, 0, 0, 0.18);
+      background: rgba(0, 0, 0, 0.22);
       color: #000000;
     }
 
     .clear-field-btn.plate-clear:hover {
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.45);
       color: #ffffff;
     }
 
     .clear-field-btn.vin-clear {
-      background: rgba(148, 163, 184, 0.22);
-      color: #e2e8f0;
+      background: rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
     }
 
     .clear-field-btn.vin-clear:hover {
-      background: rgba(239, 68, 68, 0.85);
+      background: rgba(239, 68, 68, 0.9);
       color: #ffffff;
     }
 
@@ -237,7 +241,7 @@
       text-align: center;
       font-weight: 700;
       height: 48px;
-      padding: 10px 36px;
+      padding: 10px 38px;
     }
 
     input:focus, select:focus {
@@ -558,7 +562,7 @@
         <h1>מפענח מספרי שלדה (VIN) + איתור רישוי ישראלי</h1>
         <p>תקן ISO 3779 מלא, שליפת שלדה ממאגרי משרד התחבורה, ספירת מסירות, תקציר דגם מקיף והצלבת NHTSA</p>
       </div>
-      <span class="badge">v5.1 — Quick Clear &amp; Model Tab</span>
+      <span class="badge">v5.2 — Quick Clear &amp; Model Tab</span>
     </header>
 
     <div class="grid-2">
@@ -575,7 +579,7 @@
             <span>ישראל</span>
           </div>
           <input id="plateInput" class="plate-input" type="text" inputmode="numeric" maxlength="10" placeholder="876-08-803" />
-          <button id="clearPlateBtn" type="button" class="clear-field-btn plate-clear hidden" title="נקה מספר רישוי וחיפוש קודם" aria-label="נקה מספר רישוי" onclick="clearPlateField()">✕</button>
+          <button id="clearPlateBtn" type="button" class="clear-field-btn plate-clear" title="נקה מספר רישוי וחיפוש קודם" aria-label="נקה מספר רישוי" onclick="clearPlateField()">✕</button>
         </div>
         <button id="plateBtn" class="btn btn-il" type="button">אתר מספר שלדה ופענח</button>
         <div class="examples-row">
@@ -595,7 +599,7 @@
         <label for="vinInput">מספר שלדה (VIN):</label>
         <div class="vin-input-row">
           <input id="vinInput" class="vin-box" type="text" maxlength="17" placeholder="JF1ZDBS17T9701587" />
-          <button id="clearVinBtn" type="button" class="clear-field-btn vin-clear hidden" title="נקה מספר שלדה ותוצאות" aria-label="נקה מספר שלדה" onclick="clearVinField()">✕</button>
+          <button id="clearVinBtn" type="button" class="clear-field-btn vin-clear" title="נקה מספר שלדה ותוצאות" aria-label="נקה מספר שלדה" onclick="clearVinField()">✕</button>
         </div>
         <button id="vinBtn" class="btn btn-primary" type="button">פענח מספר שלדה</button>
         <div class="examples-row">
@@ -844,7 +848,7 @@
         transmissions: [
           "תיבת הילוכים ישירה (Single-Speed Reduction Gear) ללא הילוכים מתחלפים, עם בורר חוגה אלקטרוני ו-4 מצבי בלימה רגנרטיבית (כולל נהיגת דוושה אחת One-Pedal)."
         ],
-        globalMarkets: "סין (נמכרת תחת השם MG Mulan / MG4), אירופה (בריטניה, גרמניה, צרפת, נורווגיה), ישראל, אוסטרליה וניו זילנד, ותאילנד.",
+        globalMarkets: "סין (נמכרת תחת השם MG Mulan / MG4), אירופה (בריטניה, גרמניה, צרפת, נורוויה), ישראל, אוסטרליה וניו זילנד, ותאילנד.",
         israelImporter: "קבוצת לובינסקי (דוד לובינסקי בע\"מ) — היבואן הרשמי של MG בישראל.",
         israelLineup: [
           "Standard 51 kWh (170 כ\"ס) — גרסת הכניסה.",
@@ -879,8 +883,17 @@
     const clearVinBtn = document.getElementById("clearVinBtn");
 
     function updateClearButtons() {
-      clearPlateBtn.classList.toggle("hidden", plateInput.value.trim().length === 0);
-      clearVinBtn.classList.toggle("hidden", vinInput.value.trim().length === 0);
+      if (plateInput.value.trim().length > 0) {
+        clearPlateBtn.classList.add("visible");
+      } else {
+        clearPlateBtn.classList.remove("visible");
+      }
+
+      if (vinInput.value.trim().length > 0) {
+        clearVinBtn.classList.add("visible");
+      } else {
+        clearVinBtn.classList.remove("visible");
+      }
     }
 
     function resetPreviousSearchResults() {
@@ -957,6 +970,9 @@
       updateClearButtons();
     });
 
+    plateInput.addEventListener("keyup", updateClearButtons);
+    plateInput.addEventListener("change", updateClearButtons);
+
     plateInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") lookupIsraeliPlate();
     });
@@ -976,6 +992,9 @@
         vinStatus.textContent = cleaned.length === 17 ? "אורך תקין (17 תווים). לחץ לפענוח." : "הזן 17 תווים.";
       }
     });
+
+    vinInput.addEventListener("keyup", updateClearButtons);
+    vinInput.addEventListener("change", updateClearButtons);
 
     vinInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -1927,6 +1946,9 @@
         document.getElementById("exportStatus").textContent = "לא ניתן להעתיק אוטומטית בדפדפן זה.";
       }
     }
+
+    // Initialize clear button visibility on page load
+    updateClearButtons();
   </script>
 </body>
 </html>
